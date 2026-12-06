@@ -127,6 +127,8 @@ const IMPLS: Record<string, Record<string, Impl>> = {
         : null,
     split: (a) => (typeof a[0] === 'string' && typeof a[1] === 'string' ? a[0].split(a[1]) : []),
     join: (a) => (Array.isArray(a[0]) && typeof a[1] === 'string' ? a[0].map(valueToString).join(a[1]) : ''),
+    startsWith: (a) => typeof a[0] === 'string' && typeof a[1] === 'string' && a[0].startsWith(a[1]),
+    endsWith: (a) => typeof a[0] === 'string' && typeof a[1] === 'string' && a[0].endsWith(a[1]),
   },
   number: {
     round: (a) =>
@@ -167,6 +169,17 @@ const IMPLS: Record<string, Record<string, Impl>> = {
       Array.isArray(a[0])
         ? a[0].reduce((acc: Decimal, v) => (v instanceof Decimal ? acc.add(v) : acc), Decimal.fromString('0'))
         : null,
+    // `xs.push(x)`: adds IN PLACE, as JavaScript does (list.push returns a new list), and returns the list.
+    add: (a) => {
+      if (!Array.isArray(a[0])) {
+        return null;
+      }
+      a[0].push(a[1]);
+
+      return a[0];
+    },
+    some: (a, ctx) => (Array.isArray(a[0]) ? a[0].some((x) => truthy(ctx.call(a[1], [x]))) : false),
+    every: (a, ctx) => (Array.isArray(a[0]) ? a[0].every((x) => truthy(ctx.call(a[1], [x]))) : false),
   },
   map: {
     keys: (a) => (a[0] instanceof Map ? [...a[0].keys()] : null),

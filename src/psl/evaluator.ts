@@ -42,6 +42,8 @@ import {
   type ModernHost,
 } from './modern';
 import { NORMAL, PslSoftFail, type RuntimeDiagnostic, type Signal } from './signals';
+import { STDLIB_MANIFEST } from './stdlib/manifest';
+import { IMPLS } from './stdlib/registry';
 import {
   Decimal,
   NativeFunction,
@@ -687,11 +689,43 @@ export class Evaluator {
     if (obj instanceof ReactiveState) {
       return obj.store.get(name);
     }
-    if (obj instanceof Map) {
-      return obj.has(name) ? (obj.get(name) as Value) : null;
+    if (obj instanceof Map && obj.has(name)) {
+      return obj.get(name) as Value; // a map's own entry wins over a map method
     }
 
-    throw this.fail('type-mismatch', `Cannot read property "${name}" of a ${typeName(obj)}.`, node);
+    // The value's own member (owner 2026-12-07): `city.trim()`, `xs.length`, `xs.filter(f)`, run on the module
+    // function with the value first (pml-kit does the same from the same manifest). A method read without a call is
+    // that function, bound to the value.
+    const type = typeName(obj);
+    const decl = STDLIB_MANIFEST.types[type]?.[name];
+    if (decl !== undefined) {
+      const target = 'property' in decl ? decl.property : decl.method;
+      const [module, fn] = target.split('.');
+      const impl = IMPLS[module]?.[fn];
+      if (impl !== undefined) {
+        if ('property' in decl) {
+          return impl([obj], { call: (f, fArgs) => this.callFunction(f, fArgs, node), now: this.now });
+        }
+        // Optional trailing arguments read as null (`xs.slice(1)`), as JavaScript's do.
+        const arity = STDLIB_MANIFEST.modules[module]?.[fn]?.arity ?? 0;
+
+        return new NativeFunction(`${type}.${name}`, null, (args, ctx) => {
+          const all: Value[] = [obj, ...args];
+          while (all.length < arity) {
+            all.push(null);
+          }
+
+          return impl(all, ctx);
+        });
+      }
+    }
+    if (obj instanceof Map) {
+      return null; // a missing entry reads as null, as before
+    }
+
+    const known = Object.keys(STDLIB_MANIFEST.types[type] ?? {});
+    const hint = known.length > 0 ? ` A ${type} has: ${known.join(', ')}.` : '';
+    throw this.fail('type-mismatch', `Cannot read property "${name}" of a ${type}.${hint}`, node);
   }
 
   private evalIndex(node: Index, env: Environment): Value {

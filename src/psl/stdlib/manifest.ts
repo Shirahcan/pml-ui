@@ -16,9 +16,17 @@ export interface StdlibFn {
   returns: StdlibType;
 }
 
+/**
+ * A value's own member (owner 2026-12-07: each type has its own properties and methods), naming the module function
+ * it runs with the value first: `{ property: 'string.length' }` or `{ method: 'string.trim' }`.
+ */
+export type StdlibMember = { property: string } | { method: string };
+
 export interface StdlibManifest {
   version: number;
   modules: Record<string, Record<string, StdlibFn>>;
+  /** Per runtime type (string, number, list, map), its members with JavaScript's names. */
+  types: Record<string, Record<string, StdlibMember>>;
 }
 
 export const STDLIB_MANIFEST: StdlibManifest = {
@@ -33,6 +41,8 @@ export const STDLIB_MANIFEST: StdlibManifest = {
       replace: { arity: 3, args: ['string', 'string', 'string'], returns: 'string' },
       split: { arity: 2, args: ['string', 'string'], returns: 'list' },
       join: { arity: 2, args: ['list', 'string'], returns: 'string' },
+      startsWith: { arity: 2, args: ['string', 'string'], returns: 'boolean' },
+      endsWith: { arity: 2, args: ['string', 'string'], returns: 'boolean' },
     },
     number: {
       round: { arity: 2, args: ['number', 'number'], returns: 'number' },
@@ -57,6 +67,9 @@ export const STDLIB_MANIFEST: StdlibManifest = {
       find: { arity: 2, args: ['list', 'any'], returns: 'any' },
       reduce: { arity: 3, args: ['list', 'any', 'any'], returns: 'any' },
       sum: { arity: 1, args: ['list'], returns: 'number' },
+      add: { arity: 2, args: ['list', 'any'], returns: 'list' },
+      some: { arity: 2, args: ['list', 'any'], returns: 'boolean' },
+      every: { arity: 2, args: ['list', 'any'], returns: 'boolean' },
     },
     map: {
       keys: { arity: 1, args: ['map'], returns: 'list' },
@@ -80,6 +93,48 @@ export const STDLIB_MANIFEST: StdlibManifest = {
       age: { arity: 2, args: ['string', 'string'], returns: 'number' },
       feeTotal: { arity: 2, args: ['map', 'map'], returns: 'number' },
       pointsTotal: { arity: 2, args: ['list', 'number'], returns: 'number' },
+    },
+  },
+  types: {
+    string: {
+      length: { property: 'string.length' },
+      trim: { method: 'string.trim' },
+      toUpperCase: { method: 'string.upper' },
+      toLowerCase: { method: 'string.lower' },
+      includes: { method: 'string.contains' },
+      startsWith: { method: 'string.startsWith' },
+      endsWith: { method: 'string.endsWith' },
+      replaceAll: { method: 'string.replace' },
+      split: { method: 'string.split' },
+    },
+    number: {
+      toFixed: { method: 'number.format' },
+    },
+    list: {
+      length: { property: 'list.length' },
+      push: { method: 'list.add' },
+      concat: { method: 'list.concat' },
+      includes: { method: 'list.contains' },
+      indexOf: { method: 'list.indexOf' },
+      slice: { method: 'list.slice' },
+      reverse: { method: 'list.reverse' },
+      sort: { method: 'list.sort' },
+      map: { method: 'list.map' },
+      filter: { method: 'list.filter' },
+      find: { method: 'list.find' },
+      some: { method: 'list.some' },
+      every: { method: 'list.every' },
+      reduce: { method: 'list.reduce' },
+      join: { method: 'string.join' },
+    },
+    map: {
+      size: { property: 'map.size' },
+      has: { method: 'map.has' },
+      get: { method: 'map.get' },
+      set: { method: 'map.set' },
+      keys: { method: 'map.keys' },
+      values: { method: 'map.values' },
+      entries: { method: 'map.entries' },
     },
   },
 };
