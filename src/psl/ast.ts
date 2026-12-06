@@ -40,10 +40,8 @@ export interface ListLit extends Pos {
   elements: Node[];
 }
 
-export interface MapEntry {
-  key: string;
-  value: Node;
-}
+/** `key: value`, or `...other` (helpers 01a: its entries copied in). */
+export type MapEntry = { key: string; value: Node } | { spread: Node };
 
 export interface MapLit extends Pos {
   type: 'MapLit';
@@ -63,7 +61,7 @@ export interface Unary extends Pos {
 
 export interface Binary extends Pos {
   type: 'Binary';
-  op: '+' | '-' | '*' | '/' | '%' | '==' | '!=' | '<' | '<=' | '>' | '>=' | '&&' | '||';
+  op: '+' | '-' | '*' | '/' | '%' | '==' | '!=' | '<' | '<=' | '>' | '>=' | '&&' | '||' | '??';
   left: Node;
   right: Node;
 }
@@ -109,9 +107,16 @@ export interface Index extends Pos {
   index: Node;
 }
 
+/**
+ * A parameter. Plain: `{name, paramType}`. Since helpers 01a it may also carry `default` (`a = 1`), `rest` (`...xs`,
+ * the remaining arguments as a list), or `pattern` (a destructured parameter, `name` null).
+ */
 export interface Param {
-  name: string;
+  name: string | null;
   paramType: TypeName | null;
+  default?: Node;
+  rest?: boolean;
+  pattern?: Pattern;
 }
 
 export interface FuncExpr extends Pos {
@@ -186,6 +191,114 @@ export interface Program extends Pos {
   body: Node[];
 }
 
+// --- JS-like syntax (disposable helpers 01a / 01b; pml-kit's parser emits these) ---
+
+export interface ArrowFunc extends Pos {
+  type: 'ArrowFunc';
+  params: Param[];
+  /** An expression (its value is the result) when expressionBody, else a Block. */
+  body: Node;
+  expressionBody: boolean;
+}
+
+export interface Template extends Pos {
+  type: 'Template';
+  /** The literal text runs, one more than the expressions. */
+  quasis: string[];
+  expressions: Node[];
+}
+
+export interface OptionalMember extends Pos {
+  type: 'OptionalMember';
+  object: Node;
+  name: string;
+}
+
+export interface OptionalIndex extends Pos {
+  type: 'OptionalIndex';
+  object: Node;
+  index: Node;
+}
+
+export interface OptionalCall extends Pos {
+  type: 'OptionalCall';
+  callee: Node;
+  args: Node[];
+}
+
+/** Wraps a chain with a `?.` link: when that link meets null the whole chain is null. */
+export interface OptionalChain extends Pos {
+  type: 'OptionalChain';
+  expression: Node;
+}
+
+/** `...xs` in a list literal or a call's arguments. */
+export interface Spread extends Pos {
+  type: 'Spread';
+  argument: Node;
+}
+
+export type Pattern = Identifier | ObjectPattern | ArrayPattern;
+
+export interface ObjectPatternProperty {
+  key: string;
+  target: Pattern;
+  default: Node | null;
+}
+
+export interface ObjectPattern extends Pos {
+  type: 'ObjectPattern';
+  properties: ObjectPatternProperty[];
+  rest: string | null;
+}
+
+export interface ArrayPattern extends Pos {
+  type: 'ArrayPattern';
+  /** null = a skipped slot (`[a, , b]`). */
+  elements: ({ target: Pattern; default: Node | null } | null)[];
+  rest: string | null;
+}
+
+export interface PatternDecl extends Pos {
+  type: 'PatternDecl';
+  kind: 'const' | 'let';
+  pattern: Pattern;
+  init: Node;
+}
+
+export interface SwitchCase {
+  /** null = `default:`. */
+  test: Node | null;
+  body: Node[];
+}
+
+export interface Switch extends Pos {
+  type: 'Switch';
+  discriminant: Node;
+  cases: SwitchCase[];
+}
+
+export interface Try extends Pos {
+  type: 'Try';
+  block: Block;
+  param: Pattern | null;
+  handler: Block | null;
+  finalizer: Block | null;
+}
+
+export interface Throw extends Pos {
+  type: 'Throw';
+  argument: Node;
+}
+
+export interface ForOf extends Pos {
+  type: 'ForOf';
+  kind: 'const' | 'let' | null;
+  target: Pattern;
+  iterable: Node;
+  body: Block;
+}
+
 export type Node =
   | NumberLit
   | StringLit
@@ -212,7 +325,21 @@ export type Node =
   | Return
   | Break
   | Continue
-  | Program;
+  | Program
+  | ArrowFunc
+  | Template
+  | OptionalMember
+  | OptionalIndex
+  | OptionalCall
+  | OptionalChain
+  | Spread
+  | ObjectPattern
+  | ArrayPattern
+  | PatternDecl
+  | Switch
+  | Try
+  | Throw
+  | ForOf;
 
 /** Every node `type` string - the parity test checks the PHP side emits only these. */
 export const NODE_TYPES = [
@@ -242,4 +369,18 @@ export const NODE_TYPES = [
   'Break',
   'Continue',
   'Program',
+  'ArrowFunc',
+  'Template',
+  'OptionalMember',
+  'OptionalIndex',
+  'OptionalCall',
+  'OptionalChain',
+  'Spread',
+  'ObjectPattern',
+  'ArrayPattern',
+  'PatternDecl',
+  'Switch',
+  'Try',
+  'Throw',
+  'ForOf',
 ] as const;

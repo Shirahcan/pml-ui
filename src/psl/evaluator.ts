@@ -32,6 +32,17 @@ import type {
 } from './ast';
 import { Environment } from './environment';
 import {
+  bindParams,
+  evalElements,
+  evalMapEntries,
+  evalOptionalChain,
+  evalTemplate,
+  execModernStatement,
+  makeArrow,
+  type ModernHost,
+} from './modern';
+import { NORMAL, PslSoftFail, type RuntimeDiagnostic, type Signal } from './signals';
+import {
   Decimal,
   NativeFunction,
   PslFunction,
@@ -40,38 +51,18 @@ import {
   truthy,
   typeName,
   type NativeContext,
-  type PslMap,
   type Value,
 } from './values';
 
+export type { RuntimeDiagnostic } from './signals';
+
 const DECIMAL_ZERO = new Decimal(BigInt(0), 0);
 const DECIMAL_ONE = new Decimal(BigInt(1), 0);
-
-export interface RuntimeDiagnostic {
-  code: string;
-  message: string;
-  line?: number;
-  col?: number;
-}
 
 export interface Result {
   value: Value | null;
   ok: boolean;
   diagnostics: RuntimeDiagnostic[];
-}
-
-type Signal =
-  | { kind: 'normal' }
-  | { kind: 'return'; value: Value }
-  | { kind: 'break' }
-  | { kind: 'continue' };
-
-const NORMAL: Signal = { kind: 'normal' };
-
-class PslSoftFail extends Error {
-  constructor(readonly diag: RuntimeDiagnostic) {
-    super(diag.message);
-  }
 }
 
 export interface EvaluatorOptions {
@@ -91,6 +82,17 @@ export class Evaluator {
   private budget: number;
 
   private readonly now: string | null;
+
+  /** What modern.ts (the JS-like nodes) may use: the same budget, the same soft-fail boundary. */
+  private readonly host: ModernHost = {
+    evalExpr: (n, e) => this.evalExpr(n, e),
+    execBody: (b, e) => this.execBody(b, e),
+    callFunction: (c, a, n) => this.callFunction(c, a, n),
+    memberOf: (o, name, n) => this.memberOf(o, name, n),
+    indexOf: (o, k, n) => this.indexOf(o, k, n),
+    fail: (code, message, n) => this.fail(code, message, n),
+    tick: (n) => this.tick(n),
+  };
 
   constructor(opts: EvaluatorOptions = {}) {
     this.maxSteps = opts.maxSteps ?? 1_000_000;
@@ -222,11 +224,16 @@ export class Evaluator {
         env.define(node.name, new PslFunction(node.params, node.body, env), false);
 
         return NORMAL;
-      default:
-        // an expression statement: evaluate for its effect (e.g. an assignment or call), discard
-        this.evalExpr(node, env);
+      default: {
+        // switch / try / throw / for...of / a destructuring declaration (modern.ts), else an expression statement
+        const signal = execModernStatement(this.host, node, env);
+        if (signal !== null) {
+          return signal;
+        }
+        this.evalExpr(node, env); // evaluate for its effect (an assignment or a call), discard
 
         return NORMAL;
+      }
     }
   }
 
@@ -332,15 +339,22 @@ export class Evaluator {
 
         return env.get(node.name) as Value;
       case 'ListLit':
-        return node.elements.map((e) => this.evalExpr(e, env));
-      case 'MapLit': {
-        const map: PslMap = new Map();
-        for (const entry of node.entries) {
-          map.set(entry.key, this.evalExpr(entry.value, env));
-        }
-
-        return map;
-      }
+        return evalElements(this.host, node.elements, env);
+      case 'MapLit':
+        return evalMapEntries(this.host, node.entries, env, node);
+      case 'ArrowFunc':
+        return makeArrow(node, env);
+      case 'Template':
+        return evalTemplate(this.host, node, env);
+      case 'OptionalChain':
+        return evalOptionalChain(this.host, node, env);
+      case 'OptionalMember':
+      case 'OptionalIndex':
+      case 'OptionalCall':
+        // only ever inside an OptionalChain from the parser; a hand-built tree gets the same meaning
+        return evalOptionalChain(this.host, { type: 'OptionalChain', expression: node, line: node.line, col: node.col }, env);
+      case 'Spread':
+        throw this.fail('type-mismatch', '"..." can only be used inside a list, a map or a call.', node);
       case 'Unary':
         return this.evalUnary(node, env);
       case 'Binary':
@@ -393,6 +407,12 @@ export class Evaluator {
       const left = this.evalExpr(node.left, env);
 
       return truthy(left) ? left : this.evalExpr(node.right, env);
+    }
+    if (node.op === '??') {
+      // only null falls through (0, "" and false are kept), as in JS
+      const left = this.evalExpr(node.left, env);
+
+      return left !== null ? left : this.evalExpr(node.right, env);
     }
 
     const l = this.evalExpr(node.left, env);
@@ -659,21 +679,27 @@ export class Evaluator {
   }
 
   private evalMember(node: Member, env: Environment): Value {
-    const obj = this.evalExpr(node.object, env);
+    return this.memberOf(this.evalExpr(node.object, env), node.name, node);
+  }
+
+  /** `obj.name` on an already-evaluated object (also a `?.` chain's link). */
+  private memberOf(obj: Value, name: string, node: Pos): Value {
     if (obj instanceof ReactiveState) {
-      return obj.store.get(node.name);
+      return obj.store.get(name);
     }
     if (obj instanceof Map) {
-      return obj.has(node.name) ? (obj.get(node.name) as Value) : null;
+      return obj.has(name) ? (obj.get(name) as Value) : null;
     }
 
-    throw this.fail('type-mismatch', `Cannot read property "${node.name}" of a ${typeName(obj)}.`, node);
+    throw this.fail('type-mismatch', `Cannot read property "${name}" of a ${typeName(obj)}.`, node);
   }
 
   private evalIndex(node: Index, env: Environment): Value {
-    const obj = this.evalExpr(node.object, env);
-    const key = this.evalExpr(node.index, env);
+    return this.indexOf(this.evalExpr(node.object, env), this.evalExpr(node.index, env), node);
+  }
 
+  /** `obj[key]` on already-evaluated values (also a `?.` chain's link). */
+  private indexOf(obj: Value, key: Value, node: Pos): Value {
     if (obj instanceof ReactiveState) {
       return obj.store.get(this.mapKey(key, node));
     }
@@ -711,7 +737,7 @@ export class Evaluator {
 
   private evalCall(node: Call, env: Environment): Value {
     const callee = this.evalExpr(node.callee, env);
-    const args = node.args.map((a) => this.evalExpr(a, env));
+    const args = evalElements(this.host, node.args, env); // `f(...xs)` spreads
 
     return this.callFunction(callee, args, node);
   }
@@ -753,9 +779,7 @@ export class Evaluator {
 
     this.tick(node);
     const local = new Environment(callee.closure);
-    callee.params.forEach((p, i) => {
-      local.define(p.name, i < args.length ? args[i] : null, false);
-    });
+    bindParams(this.host, callee.params, args, local, node); // plain, default, ...rest, or a pattern
 
     const signal = this.execBody(callee.body.body, local);
 
