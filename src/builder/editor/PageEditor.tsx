@@ -232,6 +232,12 @@ export interface PageEditorProps {
    */
   profile?: ProfileKey;
   /**
+   * Draw the design as an email draws it (owner 2026-12-06: the Studio designs an email's standard header, sign-off
+   * and footer "as what will be rendered"): the 600px column inside the host's `frame` (the email's colours and font),
+   * whatever the profile. The email profile always does.
+   */
+  emailLook?: boolean;
+  /**
    * Quick edits (owner 2026-11-16): a double-click edits words in place with the settings closed. The host decides,
    * usually from its gate. Pictures pick from the host's `MediaSourceProvider` when one wraps the editor (a post's
    * cover and images come from the PRODUCT's library); without one an image is an address field.
@@ -274,7 +280,7 @@ const NO_AS_SENT = (): Promise<RenderedEmail> => Promise.reject(new Error('This 
  * document has them, Throw away the draft and a preview link. Edits autosave to the host's draft; Publish is the separate act. Mount it with
  * `key={id}` so switching documents starts a fresh editor.
  */
-export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [], renderControls, notice, aboveCanvas, belowCanvas, labels = {}, onPublished, live = false, onUnpublished, panels: hostPanelsIn = [], locked = false, layout = null, flavor, onFieldSaved, onAskAssistant, canAskAssistant, commentAuthor, onAddressComment, profile = 'page', quickEdit = false, console: consoleSlot, aside, elementMenuActions, allowedElements, renderAsSent, inboxFields, checkWords }: PageEditorProps): React.JSX.Element {
+export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [], renderControls, notice, aboveCanvas, belowCanvas, labels = {}, onPublished, live = false, onUnpublished, panels: hostPanelsIn = [], locked = false, layout = null, flavor, onFieldSaved, onAskAssistant, canAskAssistant, commentAuthor, onAddressComment, profile = 'page', emailLook = false, quickEdit = false, console: consoleSlot, aside, elementMenuActions, allowedElements, renderAsSent, inboxFields, checkWords }: PageEditorProps): React.JSX.Element {
   const noun = labels.noun ?? 'page';
   const editor = useDocumentEditor(adapter, id, {
     noun,
@@ -550,7 +556,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
           email.asSent
         ) : (
         // An email is a 600px column with its inbox frame (subject, preview text) above it.
-        <div className={isEmail ? 'mx-auto w-full min-w-0 max-w-[600px]' : 'min-w-0'}>
+        <div className={isEmail || emailLook ? 'mx-auto w-full min-w-0 max-w-[600px]' : 'min-w-0'}>
           {isEmail ? email.inboxFrame : null}
           {typeof aboveCanvas === 'function' ? aboveCanvas(controls) : aboveCanvas}
           {/* Pinned to the top of the canvas as it scrolls, taking no room (a notice that pushed the design down would
@@ -591,7 +597,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
           ) : (
             <PmlCanvas
               // A page has no frame on the site, so none on the canvas (owner 2026-11-17, T1: "no global/total border").
-              bare={!isEmail}
+              bare={!isEmail && !emailLook}
               // Locked while the assistant works: the canvas's own "building" state takes no presses (no skeleton row).
               building={locked ? { at: nodes.length + 1, label: null } : null}
               afterSection={layout && layout.parts.length > 0 ? (index) => <PartGuides nodes={nodes} index={index} layout={layout} change={change} /> : undefined}
