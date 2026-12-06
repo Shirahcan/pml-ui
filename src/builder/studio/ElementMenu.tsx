@@ -33,6 +33,8 @@ export interface StudioElementAction {
   icon?: ReactNode;
   /** Shown greyed out, for an action already taken ("Added to Porter"). */
   disabled?: boolean;
+  /** Offered only on the elements this accepts (an email's "Customise for this email" on a standard part); absent, on every element. */
+  when?: (node: PmlNode) => boolean;
   /** `label` is the element's name as the bar and the menu show it ("Question section", "Heading"): one authority. */
   onSelect: (path: number[], node: PmlNode, label: string) => void;
 }
@@ -177,7 +179,7 @@ export function ElementMenu({
                 );
               })
             : null}
-          {extraActions.map((action) => (
+          {extraActions.filter((action) => !action.when || (node !== null && node !== undefined && action.when(node))).map((action) => (
             <DropdownMenuItem
               key={action.key}
               disabled={action.disabled}

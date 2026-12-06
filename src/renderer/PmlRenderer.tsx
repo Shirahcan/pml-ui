@@ -378,6 +378,12 @@ export interface PmlHost {
   elements?: Readonly<Record<string, PmlHostElement>>;
   /** Called with an error the page could not show on its own (a form whose send failed is also said in the form). */
   onError?: (error: unknown) => void;
+  /**
+   * The product's standard parts, by ref (an email's header, sign-off and footer, owner 2026-12-06): what a LINKED
+   * `part` node draws. A customised part draws its own children instead. Absent, a linked part draws a labelled stand-in
+   * in the builder and nothing on a live page.
+   */
+  parts?: Readonly<Record<string, { label: string; nodes: PmlNode[] }>>;
 }
 
 const HostContext = React.createContext<PmlHost>({});
@@ -390,6 +396,70 @@ function parseFieldOptions(raw: unknown): string[] {
     .split(/\r\n|\r|\n|\|/)
     .map((option) => option.trim())
     .filter((option) => option !== '');
+}
+
+/** An email's standard part held in place (pml-kit `EmailParts`): `{ref, linked}`, or customised with its own children. */
+export const PART_ELEMENT = 'part';
+
+/**
+ * LINKED, a part draws the host's current standard part, unmarked inside so the builder selects it as one block and its
+ * words are never edited here; CUSTOMISED (`linked: false`), it draws its own children (`body`), editable like any
+ * block's. In the builder it carries a label saying which it is.
+ */
+function PmlPart({
+  node,
+  site,
+  host,
+  inCanvas,
+  body,
+  className,
+  style,
+}: {
+  node: PmlNode;
+  site: PublicSite;
+  host: PmlHost;
+  inCanvas: boolean;
+  body: React.ReactNode;
+  className: string;
+  style?: React.CSSProperties;
+}): React.JSX.Element | null {
+  const p = node.props ?? {};
+  const ref = typeof p.ref === 'string' ? p.ref : '';
+  const standard = host.parts?.[ref];
+  const linked = p.linked !== false;
+  const label = standard?.label ?? (ref.replace(/^email_/, '').replace(/_/g, ' ') || 'part');
+  const drawn = linked ? (
+    standard ? (
+      <PathContext.Provider value={NO_PATH}>
+        {standard.nodes.map((child, i) => (
+          <PmlNodeView key={i} node={child} site={site} />
+        ))}
+      </PathContext.Provider>
+    ) : null
+  ) : (
+    body
+  );
+
+  if (!inCanvas) {
+    return drawn === null ? null : (
+      <div className={className} style={style}>
+        {drawn}
+      </div>
+    );
+  }
+
+  return (
+    <div data-pml-part={ref} className={`relative rounded-md outline-1 outline-dashed outline-slate-300 ${className}`.trim()} style={style}>
+      <span className="pointer-events-none absolute -top-2.5 right-2 z-10 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500">
+        {linked ? `Standard ${label}` : `Customised ${label}`}
+      </span>
+      {drawn ?? (
+        <div style={{ ...EMPTY_BLOCK, color: '#475569' }} className="text-sm">
+          The standard {label} is not set up yet
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** The path part of a nav href (page.url is fully qualified), for a domain-agnostic active match. */
@@ -972,6 +1042,12 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
   const forceMobile = React.useContext(ForceMobileContext);
   // A table row or cell in the builder marks itself (no wrapper is valid there).
   const selfPath = React.useContext(SelfPathContext);
+
+  // An email's standard part (owner 2026-12-06). Email-only, so it is the email profile's element and not in the page
+  // catalog (which would let pages accept it); hence the string check ahead of the catalog-typed switch.
+  if (PART_ELEMENT === (node.primitive as string | undefined)) {
+    return <PmlPart node={node} site={site} host={host} inCanvas={inCanvas} body={children(node, site, ctx)} className={s.className} style={s.style} />;
+  }
 
   switch (node.primitive) {
     case 'box': {
