@@ -85,7 +85,11 @@ export function ElementMenu({
   if (!node) return null;
 
   const name = label.toLowerCase();
-  const can = availableActions(nodes, path, heldElement());
+  const found = availableActions(nodes, path, heldElement());
+  // An email's standard part (owner 2026-12-06) is one of a kind and sits at the top of the email: a second copy would
+  // send it twice and a box around it is refused on save, so it moves, takes things beside it, and is removed, nothing else.
+  const standardPart = (node.primitive as string | undefined) === 'part';
+  const can = standardPart ? { ...found, duplicate: null, wrap: null } : found;
   const land = (moved: Moved | null) => {
     if (!moved) return;
     change(moved.nodes);
@@ -137,18 +141,20 @@ export function ElementMenu({
               Duplicate
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuItem
-            onSelect={() => {
-              if (holdElement(node)) {
-                onSuccess('Copied. Use Paste after this on another element, in this design or another one.');
-              } else {
-                onError(new Error('The browser did not let the editor keep the copy (a private window, or site storage turned off).'));
-              }
-            }}
-          >
-            <Copy aria-hidden />
-            Copy
-          </DropdownMenuItem>
+          {standardPart ? null : (
+            <DropdownMenuItem
+              onSelect={() => {
+                if (holdElement(node)) {
+                  onSuccess('Copied. Use Paste after this on another element, in this design or another one.');
+                } else {
+                  onError(new Error('The browser did not let the editor keep the copy (a private window, or site storage turned off).'));
+                }
+              }}
+            >
+              <Copy aria-hidden />
+              Copy
+            </DropdownMenuItem>
+          )}
           {can.paste ? (
             <DropdownMenuItem onSelect={() => land(can.paste)}>
               <ClipboardPaste aria-hidden />
