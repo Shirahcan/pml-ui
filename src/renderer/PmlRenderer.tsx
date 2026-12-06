@@ -79,6 +79,8 @@ import { anchorId, pageOutline, withDerivedAnchors, type OutlineEntry } from '..
 import { PmlCarousel, PmlMarquee } from './PmlCarousel';
 import { assertSafeUrl } from '../security/assertSafeUrl';
 import { applyMutation, truthy, type PageRuntime, type Value } from '../psl';
+import { FieldError, FormErrorsContext, FormResults, fieldErrorId, isFormOutcome, type FormOutcome } from './formOutcome';
+import { checkForm } from '../helper/helperValidation';
 
 // URL-typed props (a button href, an image src, the credentials link) are the one place a value can be
 // a `javascript:` / `data:` sink, so every one is routed through assertSafeUrl before it reaches the
@@ -1038,6 +1040,7 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
   // A form field renders disabled inside a preview form (builder canvas); enabled otherwise.
   const formLive = React.useContext(FormLiveContext);
   const formLayout = React.useContext(FormLayoutContext);
+  const fieldErrors = React.useContext(FormErrorsContext);
   // True in the builder's Mobile-view preview: collapse multi-column layouts to one column.
   const forceMobile = React.useContext(ForceMobileContext);
   // A table row or cell in the builder marks itself (no wrapper is valid there).
@@ -1408,13 +1411,22 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
               ? 'w-full rounded-[var(--site-button-radius,9999px)] border border-current/20 bg-transparent px-4 py-3 outline-none disabled:opacity-60'
               : 'w-full rounded-lg border border-current/20 bg-transparent px-3 py-2 outline-none disabled:opacity-60';
 
+      // A send's answer for this field (disposable helpers 04a): the line under it, wired to the control.
+      const fieldError = fieldErrors[name];
+      const invalid = fieldError
+        ? { 'aria-invalid': true as const, 'aria-describedby': fieldErrorId(name) }
+        : {};
+
       // A checkbox is its own labelled control (a box beside the label), not a labelled input.
       if (kind === 'checkbox') {
         return (
-          <label className={`flex items-start gap-2 text-sm ${compact ? 'basis-full' : ''}`.trim()}>
-            <input type="checkbox" name={name} required={required} disabled={!formLive} className="mt-1 shrink-0 outline-none" />
-            <span>{label}</span>
-          </label>
+          <div className={compact ? 'basis-full' : undefined}>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name={name} required={required} disabled={!formLive} className="mt-1 shrink-0 outline-none" {...invalid} />
+              <span>{label}</span>
+            </label>
+            <FieldError name={name} message={fieldError} />
+          </div>
         );
       }
 
@@ -1422,9 +1434,9 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
         <label className={!compact ? 'block' : formLayout === 'prompt' && kind === 'textarea' ? 'block basis-full' : 'block min-w-[12rem] flex-1'}>
           {label ? <span className={compact ? 'sr-only' : 'mb-1 block text-sm font-medium'}>{label}</span> : null}
           {kind === 'textarea' ? (
-            <textarea name={name} rows={formLayout === 'prompt' ? 3 : 4} required={required} disabled={!formLive} placeholder={placeholder} className={control} />
+            <textarea name={name} rows={formLayout === 'prompt' ? 3 : 4} required={required} disabled={!formLive} placeholder={placeholder} className={control} {...invalid} />
           ) : kind === 'select' ? (
-            <select name={name} required={required} disabled={!formLive} defaultValue="" className={control}>
+            <select name={name} required={required} disabled={!formLive} defaultValue="" className={control} {...invalid}>
               <option value="" disabled>
                 Choose one
               </option>
@@ -1444,8 +1456,10 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
               disabled={!formLive}
               placeholder={placeholder}
               className={control}
+              {...invalid}
             />
           )}
+          <FieldError name={name} message={fieldError} />
         </label>
       );
     }
@@ -1798,7 +1812,7 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
 function FormNode({ node, site }: { node: PmlNode; site: PublicSite }): React.JSX.Element {
   const ctx = useListCtx();
   const host = React.useContext(HostContext);
-  const { submitForm } = useSiteInteractions();
+  const { submitForm, formFields } = useSiteInteractions();
   const p = node.props ?? {};
   const s = resolvePrimitiveStyle(node.style);
   const formKey = str(p.key);
@@ -1817,13 +1831,23 @@ function FormNode({ node, site }: { node: PmlNode; site: PublicSite }): React.JS
   const [sent, setSent] = React.useState(false);
   const [heldBack, setHeldBack] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
+  // A send's answer (disposable helpers 04a): errors under fields, or results shown in place of the thank-you.
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
+  const [outcome, setOutcome] = React.useState<FormOutcome | null>(null);
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!live || !submitForm) return;
 
+    const formData = new FormData(e.currentTarget);
+    // Declared fields are checked here first, in the server's own words; the server checks again regardless.
+    const declared = formFields?.[formKey];
+    const caught = declared ? checkForm(declared, formData) : {};
+    setFieldErrors(caught);
+    if (Object.keys(caught).length > 0) return;
+
     const data: Record<string, unknown> = {};
-    new FormData(e.currentTarget).forEach((value, key) => {
+    formData.forEach((value, key) => {
       data[key] = value;
     });
 
@@ -1832,11 +1856,17 @@ function FormNode({ node, site }: { node: PmlNode; site: PublicSite }): React.JS
     setHeldBack(false);
 
     try {
+      const answer = await submitForm(formKey, data);
       // A preview sends nothing and says so: the form stays as filled in, with a note, never a thank-you.
-      if ((await submitForm(formKey, data)) === NOT_SENT_IN_PREVIEW) {
+      if (answer === NOT_SENT_IN_PREVIEW) {
         setHeldBack(true);
         return;
       }
+      if (isFormOutcome(answer) && answer.fieldErrors && Object.keys(answer.fieldErrors).length > 0) {
+        setFieldErrors(answer.fieldErrors);
+        return;
+      }
+      setOutcome(isFormOutcome(answer) ? answer : null);
       setSent(true);
     } catch (err) {
       setSubmitError(
@@ -1853,9 +1883,13 @@ function FormNode({ node, site }: { node: PmlNode; site: PublicSite }): React.JS
   if (sent) {
     return (
       <section className={s.className} style={s.style}>
-        <div className="mx-auto max-w-xl rounded-[var(--site-radius)] bg-[var(--site-surface)] px-6 py-10 text-center">
-          <p className="font-medium">{successMessage}</p>
-        </div>
+        {outcome && ((outcome.ui?.length ?? 0) > 0 || (outcome.steps?.length ?? 0) > 0) ? (
+          <FormResults outcome={outcome} fallback={successMessage} />
+        ) : (
+          <div className="mx-auto max-w-xl rounded-[var(--site-radius)] bg-[var(--site-surface)] px-6 py-10 text-center">
+            <p className="font-medium">{successMessage}</p>
+          </div>
+        )}
       </section>
     );
   }
@@ -1866,6 +1900,7 @@ function FormNode({ node, site }: { node: PmlNode; site: PublicSite }): React.JS
       {intro ? <p className="mt-2 leading-relaxed opacity-80">{intro}</p> : null}
 
       <form onSubmit={onSubmit} className={layout === 'stacked' ? 'mt-4 space-y-4' : 'mt-4 space-y-3'} noValidate>
+        <FormErrorsContext.Provider value={fieldErrors}>
         <FormLayoutContext.Provider value={layout}>
           {layout === 'prompt' ? (
             // One box the visitor writes into; the round send button sits inside it, bottom right. It
@@ -1899,6 +1934,7 @@ function FormNode({ node, site }: { node: PmlNode; site: PublicSite }): React.JS
             <FormLiveContext.Provider value={live}>{children(node, site, ctx)}</FormLiveContext.Provider>
           )}
         </FormLayoutContext.Provider>
+        </FormErrorsContext.Provider>
 
         {consentNotice ? (
           <label className={`flex items-start gap-2 ${layout === 'stacked' ? 'text-sm' : 'text-xs'}`}>

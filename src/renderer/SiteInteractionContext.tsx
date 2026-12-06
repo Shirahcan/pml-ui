@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useContext } from 'react';
+import type { FieldDeclaration } from '../helper/helperValidation';
+import type { FormOutcome } from './formOutcome';
 
 /**
  * The seam between a block and the world.
@@ -50,7 +52,12 @@ export interface SiteInteractions {
    * in the builder (so a form is an honest disabled preview on the canvas). `data` is the field values
    * keyed by the field `name`, plus `consent` when the form shows a consent notice. Part F.
    */
-  submitForm?: (formKey: string, data: Record<string, unknown>) => Promise<void | typeof NOT_SENT_IN_PREVIEW>;
+  submitForm?: (formKey: string, data: Record<string, unknown>) => Promise<void | typeof NOT_SENT_IN_PREVIEW | FormOutcome>;
+  /**
+   * A form's declared fields (disposable helpers 04a: pml-kit `Runner::declare`), by form key: checked live in the
+   * browser with the server's own wording before a send. Absent for ordinary site forms, which check nothing extra.
+   */
+  formFields?: Record<string, FieldDeclaration[]>;
   /**
    * Provided on the public page (phase 10e). Absent in the builder.
    *
