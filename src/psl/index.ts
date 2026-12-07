@@ -21,6 +21,7 @@ export { ReactiveStore, buildStateNamespace } from './reactive';
 export { ElementStore, applyMutation, createVirtualNode, SETTABLE_ATTRS, URL_ATTRS } from './dom/elementStore';
 export type { MutationRecord } from './dom/elementStore';
 export { buildDomNamespace } from './dom/elementNamespace';
+export { evaluateExpression, walkScope, type ExpressionResult } from './expression';
 
 /**
  * Evaluate a compiled PSL program (the AST-JSON the server produced) against a value context. Never
