@@ -75,15 +75,29 @@ export function HelperView({
   const interactions = React.useMemo(() => ({ submitForm: send, formFields }), [send, formFields]);
   const shown = React.useMemo(() => onlyForm(nodes, forms, step), [nodes, forms, step]);
   const hasBefore = before !== null && ((before.ui?.length ?? 0) > 0 || (before.steps?.length ?? 0) > 0);
+  const results = hasBefore ? <div className="my-6"><FormResults outcome={before} fallback="" /></div> : null;
+  // What the last step found sits right above the step it led to, under the page's heading and words. A step form
+  // nested inside another element falls back to the top of the page.
+  const at = step === null ? -1 : shown.findIndex((n) => n.primitive === 'form');
 
   return (
     <div style={{ '--site-accent': accent, '--site-accent-text': accentText } as React.CSSProperties}>
-      {hasBefore ? <div className="mb-6"><FormResults outcome={before} fallback="" /></div> : null}
       {missing ? (
         <p role="alert" className="mb-6 font-medium">This step is missing from the page. Support has been told.</p>
       ) : (
         <SiteInteractionProvider value={interactions}>
-          <PmlRenderer key={step ?? ''} nodes={shown} site={NO_SITE} host={host} />
+          {at >= 0 ? (
+            <React.Fragment key={step ?? ''}>
+              <PmlRenderer nodes={shown.slice(0, at)} site={NO_SITE} host={host} />
+              {results}
+              <PmlRenderer nodes={shown.slice(at)} site={NO_SITE} host={host} />
+            </React.Fragment>
+          ) : (
+            <React.Fragment key={step ?? ''}>
+              {results}
+              <PmlRenderer nodes={shown} site={NO_SITE} host={host} />
+            </React.Fragment>
+          )}
         </SiteInteractionProvider>
       )}
     </div>

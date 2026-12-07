@@ -72,7 +72,9 @@ describe('HelperView ask() (06d)', () => {
 
     expect(await screen.findByRole('button', { name: 'Save the name' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Use this case' })).toBeNull();
-    expect(screen.getByText('Found your case Study Visa.')).toBeTruthy();
+    const found = screen.getByText('Found your case Study Visa.');
+    // Above the step it led to, not above the page.
+    expect(found.compareDocumentPosition(screen.getByRole('button', { name: 'Save the name' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Read your case')).toBeTruthy();
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'My study file' } });
