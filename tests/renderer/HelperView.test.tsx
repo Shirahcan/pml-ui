@@ -39,3 +39,57 @@ describe('HelperView', () => {
     expect((container.firstChild as HTMLElement).style.getPropertyValue('--site-accent')).toBe('#123456');
   });
 });
+
+describe('HelperView ask() (06d)', () => {
+  const twoSteps: PmlNode[] = [
+    {
+      primitive: 'form',
+      props: { key: 'pick', submit_label: 'Use this case', success_message: 'Done.' },
+      children: [{ primitive: 'field', props: { name: 'ref', label: 'Case reference', kind: 'text' } }],
+    },
+    {
+      primitive: 'form',
+      props: { key: 'rename', submit_label: 'Save the name', success_message: 'Done.' },
+      children: [{ primitive: 'field', props: { name: 'title', label: 'New name', kind: 'text' } }],
+    },
+  ];
+  const stepForms = {
+    pick: { fields: [{ name: 'ref', type: 'text' as const, label: 'Case reference', required: true }] },
+    rename: { fields: [{ name: 'title', type: 'text' as const, label: 'New name', required: true }], step: true },
+  };
+
+  it('shows only the entry form, then swaps in the asked step under what the first send found', async () => {
+    const submit = vi.fn(async (key: string) => key === 'pick'
+      ? { ui: [{ kind: 'say' as const, text: 'Found your case Study Visa.' }, { kind: 'ask' as const, form: 'rename' }], steps: ['Read your case'] }
+      : { ui: [{ kind: 'say' as const, text: 'Renamed it.' }] });
+    render(<HelperView nodes={twoSteps} forms={stepForms} submitForm={submit} accent="#4361EE" />);
+
+    expect(screen.getByRole('button', { name: 'Use this case' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save the name' })).toBeNull();
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'CASE-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this case' }));
+
+    expect(await screen.findByRole('button', { name: 'Save the name' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Use this case' })).toBeNull();
+    expect(screen.getByText('Found your case Study Visa.')).toBeTruthy();
+    expect(screen.getByText('Read your case')).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'My study file' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save the name' }));
+    expect(await screen.findByText('Renamed it.')).toBeTruthy();
+    expect(submit).toHaveBeenLastCalledWith('rename', { title: 'My study file' });
+  });
+
+  it('says a step the page does not declare is missing, and tells the host', async () => {
+    const onError = vi.fn();
+    render(<HelperView nodes={twoSteps} forms={stepForms} host={{ onError }} accent="#4361EE"
+      submitForm={async () => ({ ui: [{ kind: 'ask' as const, form: 'nowhere' }] })} />);
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'CASE-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this case' }));
+
+    expect(await screen.findByText(/This step is missing from the page/)).toBeTruthy();
+    expect(onError).toHaveBeenCalled();
+  });
+});

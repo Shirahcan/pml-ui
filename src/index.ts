@@ -5,7 +5,7 @@ export * from './pml/diagnostics';
 export * from './richText/RichText';
 export * from './renderer/SiteInteractionContext';
 // Disposable helpers (04a): a form's send may answer with field errors and results; declared fields are checked live.
-export { FormResults, isFormOutcome, type FormOutcome, type FormResultItem } from './renderer/formOutcome';
+export { askedForm, FormResults, isFormOutcome, type FormOutcome, type FormResultItem } from './renderer/formOutcome';
 export { checkField, checkForm, type FieldDeclaration } from './helper/helperValidation';
 export { HelperView, type HelperViewForm } from './helper/HelperView';
 export * from './renderer/PmlRenderer';

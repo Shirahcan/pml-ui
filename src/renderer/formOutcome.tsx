@@ -9,7 +9,16 @@ import * as React from 'react';
 export type FormResultItem =
   | { kind: 'say'; text: string }
   | { kind: 'table'; rows: Record<string, unknown>[]; columns?: string[] | null }
-  | { kind: 'list'; items: unknown[] };
+  | { kind: 'list'; items: unknown[] }
+  /** SWL `ask(form)` (disposable helpers 06d): the next form the page should show; drawn by HelperView, never here. */
+  | { kind: 'ask'; form: string };
+
+/** The form a send asked to show next (`ask("key")`), or null. */
+export function askedForm(outcome: FormOutcome): string | null {
+  const item = (outcome.ui ?? []).find((i): i is { kind: 'ask'; form: string } => i.kind === 'ask');
+
+  return item && typeof item.form === 'string' && item.form !== '' ? item.form : null;
+}
 
 export interface FormOutcome {
   /** field name => what to fix, drawn under that field; the form stays open as filled in. */
@@ -61,7 +70,7 @@ function cell(value: unknown): string {
 
 /** The results of a send, in the page's own surface: messages, then tables and lists, then what was done. */
 export function FormResults({ outcome, fallback }: { outcome: FormOutcome; fallback: string }): React.JSX.Element {
-  const items = outcome.ui ?? [];
+  const items = (outcome.ui ?? []).filter((i): i is Exclude<FormResultItem, { kind: 'ask' }> => i.kind !== 'ask');
   const steps = outcome.steps ?? [];
 
   return (
