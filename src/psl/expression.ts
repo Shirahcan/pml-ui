@@ -38,12 +38,25 @@ function toPsl(node: Tree | Value): Value {
 
 /**
  * `plan.total` becomes `plan` (a map) holding `total`; keys that are all digits make a list; plain decimals are numbers
- * and `true`/`false` booleans; everything else is text. A name that is both a value and the head of dotted keys reads
- * as the map.
+ * and `true`/`false` booleans; everything else is text.
+ *
+ * ⚠ A name that has a value of its own reads as that value, and the dotted keys under it are left out (pml-kit
+ * v0.59.1). A walk's fetch saves `total` plus `total.value` and `total.id`; while the map won, `total == due` compared
+ * a map with a number and was false for every fetched number (test box 2026-12-08).
  */
+function underAValue(key: string, flat: Record<string, unknown>): boolean {
+  let head = key;
+  for (let cut = head.lastIndexOf('.'); cut !== -1; cut = head.lastIndexOf('.')) {
+    head = head.slice(0, cut);
+    if (Object.prototype.hasOwnProperty.call(flat, head) && flat[head] !== null && flat[head] !== undefined) return true;
+  }
+  return false;
+}
+
 export function walkScope(flat: Record<string, unknown>): Record<string, Value> {
   const tree: Tree = {};
   for (const [key, value] of Object.entries(flat)) {
+    if (underAValue(key, flat)) continue;
     const parts = key.split('.');
     let at: Tree = tree;
     parts.forEach((part, i) => {
