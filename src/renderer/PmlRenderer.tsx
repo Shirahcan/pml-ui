@@ -52,6 +52,7 @@ import {
   PmlPostTitle,
 } from './modules/PmlPostPieces';
 import { PmlPostCta } from './modules/PmlPostCta';
+import { SOCIAL_MARKS, SocialMark } from './modules/SocialMark';
 import {
   EMPTY_BLOCK,
   EMPTY_MARK,
@@ -571,11 +572,33 @@ function hostElement(host: PmlHost, name: string, args: Parameters<PmlHostElemen
 }
 
 /** The host's form, or what stands in for it while designing and in a preview. */
-function PmlGrowthFormSlot(): React.JSX.Element {
+/**
+ * How the sign-up form in this slot asks to be drawn (growth templates mirror F2c): the `growth_form` element's `look`,
+ * and the outline colour its style names (`border_color_custom`). The host's form reads it with `useGrowthFormLook()`
+ * and hands it to its own form; the colour also reaches the form as `--gr-field-border`.
+ */
+export interface GrowthFormLook {
+  look: 'default' | 'outlined';
+  fieldBorder: string | null;
+}
+
+const GrowthFormLookContext = React.createContext<GrowthFormLook>({ look: 'default', fieldBorder: null });
+
+export function useGrowthFormLook(): GrowthFormLook {
+  return React.useContext(GrowthFormLookContext);
+}
+
+const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
+
+function PmlGrowthFormSlot({ props, style }: { props: Record<string, unknown>; style: Record<string, unknown> | undefined }): React.JSX.Element {
   const form = React.useContext(GrowthFormContext);
+  const border = typeof style?.border_color_custom === 'string' && HEX_COLOUR.test(style.border_color_custom) ? style.border_color_custom : null;
+  const value = React.useMemo<GrowthFormLook>(() => ({ look: props.look === 'outlined' ? 'outlined' : 'default', fieldBorder: border }), [props.look, border]);
 
   return form ? (
-    <>{form}</>
+    <GrowthFormLookContext.Provider value={value}>
+      {border ? <div style={{ ['--gr-field-border' as string]: border }}>{form}</div> : form}
+    </GrowthFormLookContext.Provider>
   ) : (
     <div className="rounded-[var(--site-radius)] border border-dashed border-current/30 px-6 py-10 text-center text-sm opacity-70">
       The sign-up form appears here on the live page.
@@ -1342,12 +1365,27 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
     }
 
     case 'icon': {
+      // A social mark (growth templates mirror F2b): the reference's own paths, optionally on a round badge.
+      if (SOCIAL_MARKS[str(p.name)]) {
+        return <SocialMark name={str(p.name)} circle={str(p.frame) === 'circle'} label={str(p.label)} className={s.className} style={s.style} />;
+      }
       const Icon = ICON_MAP[str(p.name)];
       if (!Icon) return null;
+      const iconLabel = str(p.label);
+      const named = iconLabel !== '' ? { role: 'img' as const, 'aria-label': iconLabel } : { 'aria-hidden': true as const };
+
+      if (str(p.frame) === 'circle') {
+        // The same 30px round badge as a social mark: the glyph in the accent's text colour on the accent.
+        return (
+          <span className={`inline-flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[var(--site-accent)] align-middle text-[var(--site-accent-text)] ${s.className}`.trim()} style={s.style} {...named}>
+            <Icon className="h-[18px] w-[18px]" aria-hidden />
+          </span>
+        );
+      }
 
       // Base size + accent colour first, then the node's own tokens (margin / self-align / colour /
       // radius) so an explicit choice overrides the default.
-      return <Icon className={`h-6 w-6 text-[var(--site-accent)] ${s.className}`.trim()} style={s.style} aria-hidden />;
+      return <Icon className={`h-6 w-6 text-[var(--site-accent)] ${s.className}`.trim()} style={s.style} {...named} />;
     }
 
     case 'video': {
@@ -1646,7 +1684,7 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
       return hostElement(host, 'contact_form', { props: p, site, className: s.className, style: s.style });
 
     case 'growth_form':
-      return <PmlGrowthFormSlot />;
+      return <PmlGrowthFormSlot props={p} style={node.style as Record<string, unknown> | undefined} />;
 
     case 'testimonials':
       // The consultant's ATTESTED + visible client testimonials, baked into the snapshot at
@@ -1724,7 +1762,7 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
       // A call to action from the product's CTA library (post layouts C2d); a subscribe action draws the page's form.
       if (host.elements?.post_cta) return hostElement(host, 'post_cta', { props: p, site, className: s.className, style: s.style });
 
-      return <PmlPostCta props={p} className={s.className} style={s.style} inCanvas={inCanvas} subscribeForm={<PmlGrowthFormSlot />} />;
+      return <PmlPostCta props={p} className={s.className} style={s.style} inCanvas={inCanvas} subscribeForm={<PmlGrowthFormSlot props={{}} style={undefined} />} />;
 
     case 'post_story':
       // A consented client story from the product's story bank (post layouts C2e).
@@ -2147,18 +2185,96 @@ function PmlList({
     );
   }
 
-  const Tag = type === 'numbered' ? 'ol' : 'ul';
-  const marker = type === 'numbered' ? 'list-decimal pl-5' : type === 'check' ? '' : 'list-disc pl-5';
+  if (type === 'benefits') {
+    // The reference promo's trio (growth templates mirror F2e; pml-kit draws the email twin): tinted cells side by
+    // side, each with its badge large on top, its title bold, then its words.
+    return (
+      <Wrapper id={id} className={className} style={style}>
+        {title}
+        <ul className={`grid grid-cols-1 gap-3 ${forceMobile ? '' : 'md:grid-flow-col md:auto-cols-fr'}`.trim()}>
+          {items.map((item, i) => {
+            const ip = item.props ?? {};
+            const body = (item.children ?? []).length > 0 ? <ListItemBody item={item} index={itemIndex(node, item)} site={site} /> : str(ip.text);
+
+            return (
+              <li key={i} className="list-none rounded-[10px] bg-[var(--site-surface)] p-4 text-sm leading-normal">
+                {str(ip.badge) ? <div aria-hidden className="mb-2 text-2xl leading-none">{str(ip.badge)}</div> : null}
+                {str(ip.title) && (item.children ?? []).length === 0 ? <strong className="mb-1 block text-[15px]">{str(ip.title)}</strong> : null}
+                <div className="[&>span>strong:first-child]:mb-1 [&>span>strong:first-child]:block [&>span>strong:first-child]:text-[15px]">{body}</div>
+              </li>
+            );
+          })}
+        </ul>
+      </Wrapper>
+    );
+  }
+
+  if (type === 'badges') {
+    // The reference digest's rows (mirror F2e): the item's badge in a small dark pill, then its bold title and words.
+    return (
+      <Wrapper id={id} className={className} style={style}>
+        {title}
+        <ul className="space-y-4">
+          {items.map((item, i) => {
+            const ip = item.props ?? {};
+            const body = (item.children ?? []).length > 0 ? <ListItemBody item={item} index={itemIndex(node, item)} site={site} /> : null;
+
+            return (
+              <li key={i} className="flex list-none items-start gap-3 text-[15px] leading-relaxed">
+                <span className="w-10 shrink-0">
+                  {str(ip.badge) ? (
+                    <span className="inline-block min-w-[34px] rounded-md bg-[var(--site-text,#0f172a)] px-1.5 py-[3px] text-center text-[11px] font-extrabold text-[var(--site-bg,#fff)]">{str(ip.badge)}</span>
+                  ) : null}
+                </span>
+                <div className="min-w-0">
+                  {body ?? (
+                    <span>
+                      {str(ip.title) ? <strong>{str(ip.title)}</strong> : null}
+                      {str(ip.title) && str(ip.text) ? ' ' : null}
+                      {str(ip.text)}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Wrapper>
+    );
+  }
+
+  const Tag = type === 'numbered' || type === 'steps' ? 'ol' : 'ul';
+  const marker = type === 'numbered' ? 'list-decimal pl-5' : type === 'check' ? '' : type === 'steps' ? 'space-y-[18px]' : 'list-disc pl-5';
 
   return (
     <Wrapper id={id} className={className} style={style}>
       {title}
-      <Tag className={`space-y-1.5 ${marker}`.trim()}>
+      <Tag className={`${type === 'steps' ? '' : 'space-y-1.5'} ${marker}`.trim()}>
         {items.map((item, i) => {
           const ip = item.props ?? {};
           const text = str(ip.text) || str(ip.title);
           // An item holding words or a nested list (pml-kit 0.25.0); a plain item draws exactly as before.
           const body = (item.children ?? []).length > 0 ? <ListItemBody item={item} index={itemIndex(node, item)} site={site} /> : null;
+
+          if (type === 'steps') {
+            // The reference newsletter's numbered circles (growth templates mirror F2d; pml-kit draws the email twin): a
+            // 28px accent circle, then the item's title on its own bold line over its words.
+            return (
+              <li key={i} className="flex list-none items-start gap-3">
+                <span aria-hidden className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] text-sm font-extrabold leading-none text-[var(--site-accent-text)]">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 text-[15px] leading-relaxed [&>span>strong:first-child]:mb-0.5 [&>span>strong:first-child]:block [&>span>strong:first-child]:text-base">
+                  {body ?? (
+                    <span>
+                      {str(ip.title) ? <strong>{str(ip.title)}</strong> : null}
+                      {str(ip.text)}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          }
 
           if (type === 'check') {
             return (

@@ -355,7 +355,12 @@ export const PML_CATALOG: PmlComponentDef[] = [
     icon: 'Star',
     group: 'basic',
     hasSlot: false,
-    fields: [{ key: 'name', label: 'Icon', kind: 'select', options: [...ICON_NAMES] }],
+    fields: [
+      { key: 'name', label: 'Icon', kind: 'select', options: [...ICON_NAMES] },
+      // Mirror F2b: a social mark on the reference's round badge, named for screen readers.
+      { key: 'frame', label: 'Frame', kind: 'select', options: ['none', 'circle'], labels: { none: 'None', circle: 'Round badge' }, optional: true },
+      { key: 'label', label: 'Name read aloud (e.g. LinkedIn)', kind: 'text', optional: true },
+    ],
     defaults: { primitive: 'icon', props: { name: 'star' } },
   },
   {
@@ -858,7 +863,8 @@ export const PML_CATALOG: PmlComponentDef[] = [
     icon: 'Mail',
     singleton: true,
     hasSlot: false,
-    fields: [],
+    // Mirror F2c: the reference waitlist page's tall square outlined fields (outline colour: the border colour style).
+    fields: [{ key: 'look', label: 'Look', kind: 'select', options: ['default', 'outlined'], labels: { default: 'Standard', outlined: 'Outlined' }, optional: true }],
     defaults: { primitive: 'growth_form' },
   },
   // A CUSTOM form: a container of `field` children, unlike the fixed contact_form module. A
@@ -1023,14 +1029,20 @@ export const PML_CATALOG: PmlComponentDef[] = [
   {
     name: 'list',
     label: 'List',
-    description: 'A bullet, numbered, checklist, or icon-card list. One section, four styles.',
+    description: 'A bullet, numbered, checklist, icon-card, numbered-steps, benefit-card or badge-row list.',
     icon: 'List',
     group: 'basic',
     hasSlot: true,
     itemComponent: 'list_item',
     fields: [
       heading(),
-      { key: 'type', label: 'Style', kind: 'select', options: ['bullet', 'numbered', 'check', 'icon'] },
+      {
+        key: 'type',
+        label: 'Style',
+        kind: 'select',
+        options: ['bullet', 'numbered', 'check', 'icon', 'steps', 'benefits', 'badges'],
+        labels: { steps: 'Numbered steps', benefits: 'Benefit cards', badges: 'Badge rows' },
+      },
       anchor(),
     ],
     defaults: { primitive: 'list', props: { type: 'bullet', heading: 'What I help with' }, children: [] },
@@ -1044,8 +1056,9 @@ export const PML_CATALOG: PmlComponentDef[] = [
     hasSlot: false,
     fields: [
       { key: 'text', label: 'Text', kind: 'text' },
-      { key: 'title', label: 'Title (icon lists only)', kind: 'text', optional: true },
+      { key: 'title', label: 'Title (icon, steps, benefit and badge lists)', kind: 'text', optional: true },
       { key: 'icon', label: 'Icon (icon lists only)', kind: 'select', options: [...ICON_NAMES], optional: true },
+      { key: 'badge', label: 'Badge (benefit and badge lists: a short mark like ✓ or BC)', kind: 'text', optional: true },
     ],
     defaults: { primitive: 'list_item', props: { text: 'A point worth making' } },
   },

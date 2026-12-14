@@ -41,7 +41,7 @@ export const PML_ENUMS = {
   image_size: ['xs', 'sm', 'md', 'lg', 'logo'],
   direction: ['row', 'column'],
   provider: ['youtube', 'vimeo'],
-  type: ['bullet', 'numbered', 'check', 'icon'],
+  type: ['bullet', 'numbered', 'check', 'icon', 'steps', 'benefits', 'badges'],
   layout: ['grid', 'stack'],
   shape: ['blob', 'circle', 'ring', 'dots', 'grid', 'image'],
   position: ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'],
@@ -55,7 +55,9 @@ export const PML_ENUMS = {
   tone: ['info', 'tip', 'warning', 'success', 'danger'],
   depth: ['2', '3'],
   date_kind: ['published', 'updated', 'verified'],
-  icon: ['check-circle', 'star', 'heart', 'globe', 'briefcase', 'clock', 'file-text', 'users', 'award', 'message-circle', 'map-pin', 'phone', 'clipboard-check', 'send'],
+  icon: ['check-circle', 'star', 'heart', 'globe', 'briefcase', 'clock', 'file-text', 'users', 'award', 'message-circle', 'map-pin', 'phone', 'clipboard-check', 'send', 'facebook', 'instagram', 'linkedin', 'x', 'youtube', 'website'],
+  icon_frame: ['none', 'circle'],
+  form_look: ['default', 'outlined'],
   field_kind: ['text', 'email', 'tel', 'textarea', 'select', 'checkbox', 'number', 'date'],
   form_layout: ['stacked', 'inline', 'prompt'],
   code_language: ['plaintext', 'json', 'bash', 'html', 'css', 'javascript', 'typescript', 'php', 'python', 'sql', 'yaml', 'xml', 'markdown'],
@@ -139,7 +141,7 @@ export const ELEMENTS: Readonly<Record<ElementName, PmlElementDef>> = {
     container: true,
     category: 'inline',
     holds: 'inline',
-    children: ['text', 'span', 'strong', 'emphasis', 'small', 'mark', 'link', 'quote', 'keyboard', 'sub', 'sup', 'abbr', 'time', 'code', 'br'],
+    children: ['text', 'span', 'strong', 'emphasis', 'small', 'mark', 'link', 'quote', 'keyboard', 'sub', 'sup', 'abbr', 'time', 'code', 'br', 'icon'],
     parent: ['p', 'span', 'strong', 'emphasis', 'small', 'mark', 'link', 'quote', 'keyboard', 'sub', 'sup', 'abbr', 'time', 'list_item', 'summary', 'term', 'caption'],
     props: {
       href: { type: 'url' },
@@ -238,8 +240,10 @@ export const ELEMENTS: Readonly<Record<ElementName, PmlElementDef>> = {
     props: {
       name: {
         type: 'enum',
-        values: ['check-circle', 'star', 'heart', 'globe', 'briefcase', 'clock', 'file-text', 'users', 'award', 'message-circle', 'map-pin', 'phone', 'clipboard-check', 'send'],
+        values: ['check-circle', 'star', 'heart', 'globe', 'briefcase', 'clock', 'file-text', 'users', 'award', 'message-circle', 'map-pin', 'phone', 'clipboard-check', 'send', 'facebook', 'instagram', 'linkedin', 'x', 'youtube', 'website'],
       },
+      frame: { type: 'enum', values: ['none', 'circle'] },
+      label: { type: 'prose' },
     },
   },
   button: {
@@ -463,13 +467,15 @@ export const ELEMENTS: Readonly<Record<ElementName, PmlElementDef>> = {
   },
   growth_form: {
     container: false,
-    props: {},
+    props: {
+      look: { type: 'enum', values: ['default', 'outlined'] },
+    },
   },
   list: {
     container: true,
     props: {
       heading: { type: 'prose' },
-      type: { type: 'enum', values: ['bullet', 'numbered', 'check', 'icon'] },
+      type: { type: 'enum', values: ['bullet', 'numbered', 'check', 'icon', 'steps', 'benefits', 'badges'] },
       anchor: { type: 'anchor' },
     },
   },
@@ -480,10 +486,11 @@ export const ELEMENTS: Readonly<Record<ElementName, PmlElementDef>> = {
     props: {
       icon: {
         type: 'enum',
-        values: ['check-circle', 'star', 'heart', 'globe', 'briefcase', 'clock', 'file-text', 'users', 'award', 'message-circle', 'map-pin', 'phone', 'clipboard-check', 'send'],
+        values: ['check-circle', 'star', 'heart', 'globe', 'briefcase', 'clock', 'file-text', 'users', 'award', 'message-circle', 'map-pin', 'phone', 'clipboard-check', 'send', 'facebook', 'instagram', 'linkedin', 'x', 'youtube', 'website'],
       },
       title: { type: 'prose' },
       text: { type: 'prose' },
+      badge: { type: 'prose' },
     },
   },
   table: {
