@@ -66,8 +66,8 @@ export const STYLE_TOKENS = {
   line_height: ['tight', 'normal', 'relaxed', 'loose'],
   letter_spacing: ['tight', 'normal', 'wide'],
   text_transform: ['none', 'uppercase', 'capitalize'],
-  // Which of the site's two fonts (never a free family).
-  font: ['heading', 'body'],
+  // Which of the site's two fonts, or a template's own named face (F2a; never a free family).
+  font: ['heading', 'body', 'rounded', 'display-serif', 'book-serif', 'light-sans'],
   // Border & effects. border_color is a palette token (custom hex via STYLE_HEX_KEYS).
   border: ['none', 'hairline', 'thin', 'thick'],
   border_color: ['default', 'muted', 'accent'],

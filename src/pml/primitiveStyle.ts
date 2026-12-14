@@ -143,6 +143,18 @@ const TEXT_COLOR: Record<string, string> = {
   danger: 'text-red-600',
 };
 
+/**
+ * A template's own named faces (growth templates mirror F2a), a CLOSED set beside the site's pair. The authority is
+ * pml-kit `TemplateFaces::FACES` (names, stacks, weights); keep this table to its `web` stack and `weight`. The product
+ * self-hosts the first family under the `--template-font-*` variable; without it the stack falls back.
+ */
+export const TEMPLATE_FACES: Record<string, { web: string; weight: number }> = {
+  rounded: { web: "var(--template-font-rounded, Nunito), 'Arial Rounded MT Bold', Arial, sans-serif", weight: 900 },
+  'display-serif': { web: "var(--template-font-display-serif, 'Playfair Display'), Georgia, serif", weight: 400 },
+  'book-serif': { web: "Georgia, 'Times New Roman', serif", weight: 400 },
+  'light-sans': { web: "'Helvetica Neue', Helvetica, Arial, sans-serif", weight: 300 },
+};
+
 const WEIGHT: Record<string, string> = {
   normal: 'font-normal',
   medium: 'font-medium',
@@ -523,6 +535,13 @@ export function resolvePrimitiveStyle(raw: unknown): ResolvedStyle {
   // descendant selector that a class on the heading would lose to.
   if (s.font === 'body') style.fontFamily = 'var(--site-font-body)';
   else if (s.font === 'heading') style.fontFamily = 'var(--site-font-heading)';
+  else if (typeof s.font === 'string' && TEMPLATE_FACES[s.font]) {
+    // A template's own face (growth templates mirror F2a): its stack, and its own weight unless the element sets one
+    // (inline, so it beats the heading's class weight the same way the family beats the site's heading face).
+    const face = TEMPLATE_FACES[s.font];
+    style.fontFamily = face.web;
+    if (!(typeof s.font_weight === 'string' && WEIGHT[s.font_weight])) style.fontWeight = face.weight;
+  }
 
   // Border & effects. A border colour (token or custom hex) only takes effect with a visible border.
   const border = typeof s.border === 'string' ? s.border : null;

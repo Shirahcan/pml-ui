@@ -109,3 +109,21 @@ describe('themeCornerClass (S2a-03: cards follow the site Corners choice)', () =
     expect(themeCornerClass('surface')).toBe('');
   });
 });
+
+describe('resolvePrimitiveStyle - a template face (growth templates mirror F2a)', () => {
+  it('draws a named face with its own weight unless the element sets one', () => {
+    const rounded = resolvePrimitiveStyle({ font: 'rounded' }).style;
+    expect(rounded.fontFamily).toContain('var(--template-font-rounded, Nunito)');
+    expect(rounded.fontWeight).toBe(900);
+
+    const light = resolvePrimitiveStyle({ font: 'light-sans', font_weight: 'bold' });
+    expect(light.style.fontFamily).toContain("'Helvetica Neue'");
+    expect(light.style.fontWeight).toBeUndefined();
+    expect(light.className).toContain('font-bold');
+  });
+
+  it('keeps the site pair as variables and ignores a face that is not in the set', () => {
+    expect(resolvePrimitiveStyle({ font: 'heading' }).style.fontFamily).toBe('var(--site-font-heading)');
+    expect(resolvePrimitiveStyle({ font: 'comic-sans' }).style.fontFamily).toBeUndefined();
+  });
+});
