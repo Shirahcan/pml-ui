@@ -36,8 +36,9 @@ export const PML_ENUMS = {
   cta_button_corners: ['theme', 'pill', 'rounded', 'square'],
   variant: ['primary', 'outline', 'link', 'soft', 'ghost'],
   columns: ['1', '2', '3', '4', '6', '12'],
-  split: ['even', 'narrow-wide', 'wide-narrow'],
+  split: ['even', 'narrow-wide', 'wide-narrow', 'fit-rest'],
   mark_tone: ['highlight', 'alert'],
+  initial_size: ['sm', 'md', 'lg'],
   gap: ['none', 'xs', 'sm', 'md', 'lg', 'xl'],
   size: ['xs', 'sm', 'md', 'lg'],
   image_size: ['xs', 'sm', 'md', 'lg', 'logo'],
@@ -66,7 +67,7 @@ export const PML_ENUMS = {
 } as const;
 
 /** Every element, in definition order. */
-export const ELEMENT_NAMES = ['text', 'p', 'rich_text', 'span', 'strong', 'emphasis', 'small', 'mark', 'link', 'quote', 'keyboard', 'sub', 'sup', 'abbr', 'time', 'code', 'br', 'heading', 'image', 'icon', 'button', 'video', 'box', 'grid', 'field', 'form', 'spacer', 'divider', 'packages', 'credentials', 'post_header', 'post_breadcrumbs', 'post_category', 'post_badges', 'post_reviewer_badge', 'post_sources_badge', 'post_title', 'post_dek', 'post_summary', 'post_meta', 'post_author', 'post_date', 'post_read_time', 'post_reviewer', 'post_tags', 'post_cover', 'post_related', 'post_sources', 'post_disclaimer', 'post_cta', 'post_story', 'porter_intake', 'contact_form', 'testimonials', 'growth_form', 'list', 'list_item', 'table', 'row', 'cell', 'script', 'header', 'nav', 'footer', 'callout', 'toc', 'toc_item', 'sources', 'source', 'faq', 'faq_item', 'layer', 'pre', 'blockquote', 'details', 'summary', 'definitions', 'term', 'definition', 'figure', 'caption'] as const;
+export const ELEMENT_NAMES = ['text', 'p', 'rich_text', 'span', 'strong', 'emphasis', 'small', 'mark', 'link', 'quote', 'keyboard', 'sub', 'sup', 'abbr', 'time', 'code', 'br', 'heading', 'image', 'icon', 'button', 'video', 'box', 'grid', 'field', 'form', 'spacer', 'divider', 'initial', 'packages', 'credentials', 'post_header', 'post_breadcrumbs', 'post_category', 'post_badges', 'post_reviewer_badge', 'post_sources_badge', 'post_title', 'post_dek', 'post_summary', 'post_meta', 'post_author', 'post_date', 'post_read_time', 'post_reviewer', 'post_tags', 'post_cover', 'post_related', 'post_sources', 'post_disclaimer', 'post_cta', 'post_story', 'porter_intake', 'contact_form', 'testimonials', 'growth_form', 'list', 'list_item', 'table', 'row', 'cell', 'script', 'header', 'nav', 'footer', 'callout', 'toc', 'toc_item', 'sources', 'source', 'faq', 'faq_item', 'layer', 'pre', 'blockquote', 'details', 'summary', 'definitions', 'term', 'definition', 'figure', 'caption'] as const;
 
 export type ElementName = (typeof ELEMENT_NAMES)[number];
 
@@ -286,7 +287,7 @@ export const ELEMENTS: Readonly<Record<ElementName, PmlElementDef>> = {
     props: {
       columns: { type: 'enum', values: ['1', '2', '3', '4', '6', '12'], number: true },
       gap: { type: 'enum', values: ['none', 'xs', 'sm', 'md', 'lg', 'xl'] },
-      split: { type: 'enum', values: ['even', 'narrow-wide', 'wide-narrow'] },
+      split: { type: 'enum', values: ['even', 'narrow-wide', 'wide-narrow', 'fit-rest'] },
       stack: { type: 'bool' },
       anchor: { type: 'anchor' },
     },
@@ -329,6 +330,13 @@ export const ELEMENTS: Readonly<Record<ElementName, PmlElementDef>> = {
     container: false,
     props: {
       size: { type: 'enum', values: ['xs', 'sm', 'md', 'lg'] },
+    },
+  },
+  initial: {
+    container: false,
+    props: {
+      text: { type: 'prose' },
+      size: { type: 'enum', values: ['sm', 'md', 'lg'] },
     },
   },
   packages: {

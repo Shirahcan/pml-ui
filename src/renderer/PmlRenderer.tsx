@@ -395,6 +395,9 @@ export interface PmlHost {
   colors?: Readonly<{ strong?: string; on_strong?: string }>;
 }
 
+/** pml-kit `EmailBlocks::INITIAL_PX`: an initial circle's diameter by size. */
+const INITIAL_PX: Record<string, number> = { sm: 40, md: 56, lg: 72 };
+
 /** pml-kit `EmailBlocks::SPLITS` / `SPLIT_GUTTER`: a two-cell grid's uneven widths, in percent. */
 const GRID_SPLITS: Record<string, readonly [number, number]> = { 'narrow-wide': [44, 52], 'wide-narrow': [52, 44] };
 const GRID_SPLIT_GUTTER = 4;
@@ -1208,6 +1211,14 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
       const cols = forceMobile ? '' : (GRID_COLS[String(columns)] ?? GRID_COLS['2']);
       // An uneven split of two cells (pml-kit EmailBlocks::SPLITS, growth templates F9b-5): the reference's picture beside
       // its words, 44% / a 4% gutter / 52%. `stack: false` keeps it side by side on a phone, as the email does.
+      // `fit-rest` (pml-kit EmailBlocks, O2): the first cell as wide as its content (an initial circle), the second the rest.
+      if (str(p.split) === 'fit-rest' && (node.children ?? []).length === 2) {
+        return (
+          <div id={anchorId(p.anchor)} data-pml-split="fit-rest" className={`grid items-center ${s.className}`.trim()} style={{ gridTemplateColumns: 'auto 1fr', columnGap: 12, ...s.style }}>
+            {gridChildren(node, site, 2, ctx)}
+          </div>
+        );
+      }
       const split = GRID_SPLITS[str(p.split)] ?? null;
       if (split && (node.children ?? []).length === 2) {
         const stack = p.stack !== false && p.stack !== 'false';
@@ -1558,6 +1569,23 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
 
     case 'spacer':
       return <div className={SPACER_HEIGHT[str(p.size) || 'md'] ?? SPACER_HEIGHT.md} aria-hidden />;
+
+    case 'initial': {
+      // A person's initial in a circle (pml-kit EmailBlocks::initial, the reference founder's note): white on the accent.
+      const px = INITIAL_PX[str(p.size) || 'md'] ?? INITIAL_PX.md;
+      const letter = str(p.text).trim().slice(0, 1).toUpperCase();
+      if (letter === '') return null;
+
+      return (
+        <div
+          aria-hidden="true"
+          className={`inline-flex items-center justify-center rounded-full font-bold ${s.className}`.trim()}
+          style={{ width: px, height: px, fontSize: Math.round(px * 0.4), background: 'var(--site-accent)', color: 'var(--site-accent-text, #fff)', ...s.style }}
+        >
+          {letter}
+        </div>
+      );
+    }
 
     case 'divider': {
       // A hairline rule. For blank vertical space use <spacer> instead (divider no longer
