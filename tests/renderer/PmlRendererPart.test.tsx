@@ -46,4 +46,27 @@ describe('PmlRenderer parts', () => {
     const linked = container.querySelector('[data-pml-part="email_footer"]');
     expect(linked?.querySelectorAll('[data-pml-path]')).toHaveLength(0);
   });
+
+  // Growth templates F9b: a template's own masthead goes out as a navy band; the designer must draw it the same.
+  it('fills a customised header with band strong, in the brand kit colours when the host gives them', () => {
+    const banded = { primitive: 'part', props: { ref: 'email_header', linked: false, band: 'strong' }, children: [para('The Monthly')] } as unknown as PmlNode;
+    const { container } = render(
+      <PmlRenderer nodes={[banded]} site={site} host={{ ...host, colors: { strong: '#112233', on_strong: '#fafafa' } }} builderHints pathRoot={[]} />,
+    );
+    const row = container.querySelector('[data-pml-part="email_header"]') as HTMLElement;
+
+    expect(row.style.background).toContain('rgb(17, 34, 51)');
+    expect(row.style.color).toBe('rgb(250, 250, 250)');
+  });
+
+  it('never bands a linked part or an unknown band, and falls back to the theme then the kit default', () => {
+    const odd = { primitive: 'part', props: { ref: 'email_header', linked: false, band: 'neon' }, children: [para('Plain')] } as unknown as PmlNode;
+    const linkedBand = { primitive: 'part', props: { ref: 'email_footer', linked: true, band: 'strong' } } as unknown as PmlNode;
+    const banded = { primitive: 'part', props: { ref: 'email_banner', linked: false, band: 'strong' }, children: [para('Band')] } as unknown as PmlNode;
+    const { container } = render(<PmlRenderer nodes={[odd, linkedBand, banded]} site={site} host={host} builderHints pathRoot={[]} />);
+
+    expect((container.querySelector('[data-pml-part="email_header"]') as HTMLElement).style.background).toBe('');
+    expect((container.querySelector('[data-pml-part="email_footer"]') as HTMLElement).style.background).toBe('');
+    expect((container.querySelector('[data-pml-part="email_banner"]') as HTMLElement).getAttribute('style')).toContain('var(--site-strong, #050351)');
+  });
 });

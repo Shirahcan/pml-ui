@@ -387,7 +387,19 @@ export interface PmlHost {
    * in the builder and nothing on a live page.
    */
   parts?: Readonly<Record<string, { label: string; nodes: PmlNode[] }>>;
+  /**
+   * The brand kit's band colours (growth templates F9b): what a header or footer row with `band: strong` is filled with,
+   * and the colour its words take. Absent, pml-kit's own defaults ({@link BAND_DEFAULTS}), so the canvas and the sent
+   * email agree.
+   */
+  colors?: Readonly<{ strong?: string; on_strong?: string }>;
 }
+
+/** pml-kit `EmailStyle`'s defaults for a band (the brand kit overrides both). */
+export const BAND_DEFAULTS = { strong: '#050351', on_strong: '#FFFFFF' } as const;
+
+/** The fills a header or footer row may take (pml-kit `EmailParts::BANDS`). */
+const BANDS = ['strong'] as const;
 
 const HostContext = React.createContext<PmlHost>({});
 
@@ -431,6 +443,24 @@ function PmlPart({
   const standard = host.parts?.[ref];
   const linked = p.linked !== false;
   const label = standard?.label ?? (ref.replace(/^email_/, '').replace(/_/g, ' ') || 'part');
+  // A customised header or footer may fill its row edge to edge (pml-kit `EmailParts::band`, F9b): drawn here as the
+  // email draws it, or the designer shows a plain masthead that goes out navy.
+  const band = !linked && typeof p.band === 'string' && (BANDS as readonly string[]).includes(p.band) ? p.band : null;
+  // The host's brand kit first, then the site theme's emphasis colour (Website > Theme), then pml-kit's own default.
+  const fill = host.colors?.strong ?? `var(--site-strong, ${BAND_DEFAULTS.strong})`;
+  const onFill = host.colors?.on_strong ?? `var(--site-on-strong, ${BAND_DEFAULTS.on_strong})`;
+  // Every word, link and rule inside takes the colour that reads on the band (pml-kit `EmailStyle::onBand`).
+  const bandStyle: React.CSSProperties | undefined = band
+    ? {
+        background: fill,
+        color: onFill,
+        ['--site-text' as string]: onFill,
+        ['--site-muted' as string]: onFill,
+        ['--site-accent' as string]: onFill,
+        padding: '16px 20px',
+      }
+    : undefined;
+  style = bandStyle ? { ...style, ...bandStyle } : style;
   const drawn = linked ? (
     standard ? (
       <PathContext.Provider value={NO_PATH}>
