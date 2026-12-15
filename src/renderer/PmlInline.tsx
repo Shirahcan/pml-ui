@@ -27,6 +27,9 @@ const INLINE: Record<string, { tag: keyof React.JSX.IntrinsicElements; className
   time: { tag: 'time', className: '' },
 };
 
+/** pml-kit `EmailStyle`'s alert defaults (the brand kit's `alert` / `on_alert`, via the canvas variables when set). */
+const ALERT = { fill: 'var(--site-alert, #E5383B)', on: 'var(--site-on-alert, #FFFFFF)' } as const;
+
 /** The inline elements a paragraph can hold (besides `link`, `code` and `br`, drawn on their own). */
 export const INLINE_ELEMENTS = Object.keys(INLINE);
 
@@ -69,6 +72,19 @@ export function renderInline(
       >
         {kids}
       </a>
+    );
+  }
+
+  // `mark tone=alert` is a badge (pml-kit EmailBlocks, growth templates F9b-5): white 12px capitals on the alert colour,
+  // the reference's red DRAW ALERT. Inline styles, so the canvas and the sent email agree without a theme token.
+  if (primitive === 'mark' && props.tone === 'alert') {
+    return (
+      <mark
+        className={look.className || undefined}
+        style={{ background: ALERT.fill, color: ALERT.on, padding: '2px 8px', borderRadius: 4, fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', ...look.style }}
+      >
+        {kids}
+      </mark>
     );
   }
 

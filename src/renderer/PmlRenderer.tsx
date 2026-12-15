@@ -395,6 +395,10 @@ export interface PmlHost {
   colors?: Readonly<{ strong?: string; on_strong?: string }>;
 }
 
+/** pml-kit `EmailBlocks::SPLITS` / `SPLIT_GUTTER`: a two-cell grid's uneven widths, in percent. */
+const GRID_SPLITS: Record<string, readonly [number, number]> = { 'narrow-wide': [44, 52], 'wide-narrow': [52, 44] };
+const GRID_SPLIT_GUTTER = 4;
+
 /** pml-kit `EmailStyle`'s defaults for a band (the brand kit overrides both). */
 export const BAND_DEFAULTS = { strong: '#050351', on_strong: '#FFFFFF' } as const;
 
@@ -1202,6 +1206,26 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
       // In the Mobile-view preview, drop the md: column expansion so the grid honestly collapses to
       // one column (the canvas's max-w-sm alone cannot do this - md: tracks the viewport).
       const cols = forceMobile ? '' : (GRID_COLS[String(columns)] ?? GRID_COLS['2']);
+      // An uneven split of two cells (pml-kit EmailBlocks::SPLITS, growth templates F9b-5): the reference's picture beside
+      // its words, 44% / a 4% gutter / 52%. `stack: false` keeps it side by side on a phone, as the email does.
+      const split = GRID_SPLITS[str(p.split)] ?? null;
+      if (split && (node.children ?? []).length === 2) {
+        const stack = p.stack !== false && p.stack !== 'false';
+        const template = `${split[0]}fr ${split[1]}fr`;
+        const always = !stack;
+
+        return (
+          <div
+            id={anchorId(p.anchor)}
+            data-pml-split={str(p.split)}
+            className={`grid grid-cols-1 ${always ? '' : forceMobile ? '' : 'pml-split'} ${s.className}`.replace(/\s+/g, ' ').trim()}
+            style={{ ...(always ? { gridTemplateColumns: template, columnGap: `${GRID_SPLIT_GUTTER}%` } : { ['--pml-split' as string]: template, rowGap: '1rem' }), ...s.style }}
+          >
+            {always ? null : <style>{`@media (min-width:768px){.pml-split{grid-template-columns:var(--pml-split);column-gap:${GRID_SPLIT_GUTTER}%}}`}</style>}
+            {gridChildren(node, site, 2, ctx)}
+          </div>
+        );
+      }
 
       return (
         <div id={anchorId(p.anchor)} className={`grid grid-cols-1 ${cols} ${gapClass(p.gap)} ${s.className}`.trim()} style={s.style}>

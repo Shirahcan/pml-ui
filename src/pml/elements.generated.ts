@@ -36,6 +36,8 @@ export const PML_ENUMS = {
   cta_button_corners: ['theme', 'pill', 'rounded', 'square'],
   variant: ['primary', 'outline', 'link', 'soft', 'ghost'],
   columns: ['1', '2', '3', '4', '6', '12'],
+  split: ['even', 'narrow-wide', 'wide-narrow'],
+  mark_tone: ['highlight', 'alert'],
   gap: ['none', 'xs', 'sm', 'md', 'lg', 'xl'],
   size: ['xs', 'sm', 'md', 'lg'],
   image_size: ['xs', 'sm', 'md', 'lg', 'logo'],
@@ -135,7 +137,9 @@ export const ELEMENTS: Readonly<Record<ElementName, PmlElementDef>> = {
     holds: 'inline',
     children: ['text', 'span', 'strong', 'emphasis', 'small', 'mark', 'link', 'quote', 'keyboard', 'sub', 'sup', 'abbr', 'time', 'code', 'br'],
     parent: ['p', 'span', 'strong', 'emphasis', 'small', 'mark', 'link', 'quote', 'keyboard', 'sub', 'sup', 'abbr', 'time', 'list_item', 'summary', 'term', 'caption'],
-    props: {},
+    props: {
+      tone: { type: 'enum', values: ['highlight', 'alert'] },
+    },
   },
   link: {
     container: true,
@@ -282,6 +286,8 @@ export const ELEMENTS: Readonly<Record<ElementName, PmlElementDef>> = {
     props: {
       columns: { type: 'enum', values: ['1', '2', '3', '4', '6', '12'], number: true },
       gap: { type: 'enum', values: ['none', 'xs', 'sm', 'md', 'lg', 'xl'] },
+      split: { type: 'enum', values: ['even', 'narrow-wide', 'wide-narrow'] },
+      stack: { type: 'bool' },
       anchor: { type: 'anchor' },
     },
   },
