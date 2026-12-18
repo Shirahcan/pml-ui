@@ -106,7 +106,9 @@ export function ParagraphEditor({
     editorProps: {
       attributes: {
         class: variant === 'inline' ? 'outline-none focus:outline-none' : 'min-h-[88px] px-3 py-2 text-sm leading-relaxed outline-none focus:outline-none',
-        ...(labelledBy ? { 'aria-labelledby': labelledBy } : {}),
+        // Never a nameless text box (2026-12-18): edited in place on the page there is no label to point at, so it
+        // gets the same name as the one-line overlay, for a screen reader and for a walk that types into it.
+        ...(labelledBy ? { 'aria-labelledby': labelledBy } : { 'aria-label': 'Edit this text' }),
         role: 'textbox',
         'aria-multiline': 'true',
       },

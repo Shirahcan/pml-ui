@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '../ui/overlays';
 import { PLACEMENT_WORDS } from './AddRelative';
+import { thisOne } from '../thisOne';
 import { availableActions, elementActions, heldElement, holdElement } from './elementActions';
 
 /**
@@ -102,7 +103,7 @@ export function ElementMenu({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={`Actions for this ${name}`}
+            aria-label={`Actions for ${thisOne(label)}`}
             className={triggerClassName ?? 'inline-flex items-center rounded-md px-1.5 py-0.5 outline-none hover:bg-white/15'}
             // The bar sits on the element: a click on the dots must not also select what is under it.
             onClick={(event) => event.stopPropagation()}
@@ -214,7 +215,7 @@ export function ElementMenu({
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove this {name}?</AlertDialogTitle>
+            <AlertDialogTitle>Remove {thisOne(label)}?</AlertDialogTitle>
             <AlertDialogDescription>It goes with everything inside it. Undo brings it back.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

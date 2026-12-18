@@ -8,6 +8,7 @@ import type { DocumentLayout } from '../document';
 import { Button } from '../ui/controls';
 import { ElementMenu, type StudioElementAction } from '../studio/ElementMenu';
 import { canDelete, instancePaths, movable, partOf, reorder } from './layoutParts';
+import { thisOne } from '../thisOne';
 
 /** A document with no pieces (a page): every element is design. */
 const NO_PIECES: ProfilePieces = {};
@@ -132,11 +133,11 @@ export function SelectionBar({
       ) : null}
       {moves ? (
         <>
-          <button type="button" className={button} disabled={!up} onClick={() => go(up)} aria-label={`Move this ${label.toLowerCase()} up`}>
+          <button type="button" className={button} disabled={!up} onClick={() => go(up)} aria-label={`Move ${thisOne(label)} up`}>
             <ArrowUp className="h-3 w-3" aria-hidden />
             Up
           </button>
-          <button type="button" className={button} disabled={!down} onClick={() => go(down)} aria-label={`Move this ${label.toLowerCase()} down`}>
+          <button type="button" className={button} disabled={!down} onClick={() => go(down)} aria-label={`Move ${thisOne(label)} down`}>
             <ArrowDown className="h-3 w-3" aria-hidden />
             Down
           </button>
@@ -150,7 +151,7 @@ export function SelectionBar({
             change(removeNodeAtPath(nodes, path));
             select(null);
           }}
-          aria-label={`Remove this ${label.toLowerCase()}`}
+          aria-label={`Remove ${thisOne(label)}`}
         >
           <Trash2 className="h-3 w-3" aria-hidden />
           Remove
