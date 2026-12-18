@@ -86,6 +86,32 @@ describe('PageEditor', () => {
     await waitFor(() => expect(rollback).toHaveBeenCalledWith('p1'));
   });
 
+  it('after Throw away the draft, the canvas shows the saved design again, not the thrown-away one (2026-12-19)', async () => {
+    const saved = [{ primitive: 'heading', props: { text: 'Saved heading', level: 2 } }] as unknown as PmlNode[];
+    const drafted = [{ primitive: 'heading', props: { text: 'Draft heading', level: 2 } }] as unknown as PmlNode[];
+    let current = drafted;
+    const rollback = vi.fn(async () => {
+      current = saved;
+      return { revision: 'd0' };
+    });
+    const adapter = fakeAdapter({
+      rollback,
+      load: vi.fn(async () => ({ document: { nodes: current }, revision: 'd1', meta: { title: 'A post', slug: 'a-post', status: 'draft', publishedAt: null, hasUnpublishedChanges: true, publicUrl: null } })),
+    } as Partial<EditableDocumentAdapter>);
+    render(
+      <BuilderHostProvider>
+        <PageEditor adapter={adapter} id="p1" labels={{ noun: 'post', rolledBackMessage: 'The draft was thrown away.' }} />
+      </BuilderHostProvider>,
+    );
+
+    expect(await screen.findByText('Draft heading')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /Throw away the draft/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Throw it away' }));
+
+    expect(await screen.findByText('Saved heading')).toBeTruthy();
+    expect(screen.queryByText('Draft heading')).toBeNull();
+  });
+
   it("lets a host name the rollback's confirm and its buttons (a website page's rollback brings back the previous ready version)", async () => {
     const rollback = vi.fn(async () => ({ revision: 'd0' }));
     render(

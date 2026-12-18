@@ -479,8 +479,16 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
   const undo = async () => {
     if (!adapter.rollback) return;
 
+    // A save still waiting would write the thrown-away design back as a new draft the moment the rollback lands.
+    cancelWaitingSave();
+
     try {
       await adapter.rollback(id);
+      // The design on screen becomes what the product now holds (2026-12-19: a template's "Throw away the draft"
+      // said it was thrown away while the canvas kept showing it, and still offered to throw it away, until a reload).
+      await replaceFromSaved(++generation.current);
+      setScan(null);
+      setPlaceholdersLeft(null);
       await refresh();
       say.success(options.rolledBackMessage ?? 'The previous version is live again.');
     } catch (err) {
