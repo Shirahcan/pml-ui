@@ -30,6 +30,8 @@ export interface DocumentEditorOptions<H> {
   refreshHost?: (id: string) => Promise<H>;
   /** Called after a publish with the host's object as refreshed by `refreshHost` (the one now live). */
   onPublished?: (host: H | null) => void;
+  /** Called after a rollback lands and the saved design is on screen again (a host re-reads its draft flag). */
+  onRolledBack?: (host: H | null) => void;
   /** Override the host context's messages (a hook used outside the editor's BuilderHostProvider). */
   onSuccess?: (message: string) => void;
   onWarning?: (message: string) => void;
@@ -489,7 +491,8 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
       await replaceFromSaved(++generation.current);
       setScan(null);
       setPlaceholdersLeft(null);
-      await refresh();
+      const rolledBack = await refresh();
+      options.onRolledBack?.(rolledBack);
       say.success(options.rolledBackMessage ?? 'The previous version is live again.');
     } catch (err) {
       say.error(err);

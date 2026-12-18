@@ -94,13 +94,14 @@ describe('PageEditor', () => {
       current = saved;
       return { revision: 'd0' };
     });
+    const onRolledBack = vi.fn();
     const adapter = fakeAdapter({
       rollback,
       load: vi.fn(async () => ({ document: { nodes: current }, revision: 'd1', meta: { title: 'A post', slug: 'a-post', status: 'draft', publishedAt: null, hasUnpublishedChanges: true, publicUrl: null } })),
     } as Partial<EditableDocumentAdapter>);
     render(
       <BuilderHostProvider>
-        <PageEditor adapter={adapter} id="p1" labels={{ noun: 'post', rolledBackMessage: 'The draft was thrown away.' }} />
+        <PageEditor adapter={adapter} id="p1" labels={{ noun: 'post', rolledBackMessage: 'The draft was thrown away.' }} onRolledBack={onRolledBack} />
       </BuilderHostProvider>,
     );
 
@@ -110,6 +111,8 @@ describe('PageEditor', () => {
 
     expect(await screen.findByText('Saved heading')).toBeTruthy();
     expect(screen.queryByText('Draft heading')).toBeNull();
+    // The host hears it, so it reads its own draft flag again (Throw away the draft is not offered twice).
+    await waitFor(() => expect(onRolledBack).toHaveBeenCalledTimes(1));
   });
 
   it("lets a host name the rollback's confirm and its buttons (a website page's rollback brings back the previous ready version)", async () => {

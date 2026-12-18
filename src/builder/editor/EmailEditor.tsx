@@ -90,6 +90,8 @@ export interface EmailEditorProps {
   notice?: ReactNode;
   /** After "Save for everyone" lands. */
   onPublished?: () => void;
+  /** After "Throw away the draft" lands and the saved design is back. */
+  onRolledBack?: () => void;
   /**
    * Double-click any words to edit them in place, rich paragraphs included, with the block's settings kept out of the
    * way (post layouts E1/E2, owner 2026-11-16: newsletters adopt the page builder's quick edits). The host decides,
@@ -155,6 +157,7 @@ export function EmailEditor({
   renderControls,
   notice,
   onPublished,
+  onRolledBack,
   quickEdit = false,
   panels = [],
   inboxFields,
@@ -185,6 +188,7 @@ export function EmailEditor({
       site={site}
       notice={notice}
       onPublished={onPublished}
+      onRolledBack={onRolledBack}
       quickEdit={quickEdit}
       panels={studioPanels}
       locked={locked}

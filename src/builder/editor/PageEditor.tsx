@@ -178,6 +178,8 @@ export interface PageEditorProps {
   labels?: PageEditorLabels;
   /** After a publish lands. */
   onPublished?: () => void;
+  /** After "Throw away the draft" (a rollback) lands and the saved design is back on the canvas. */
+  onRolledBack?: () => void;
   /** Whether readers see the document now (the host knows from its load); with the adapter's `unpublish`, offers it. */
   live?: boolean;
   /** After an unpublish lands (reload the host's view of the document). */
@@ -280,7 +282,7 @@ const NO_AS_SENT = (): Promise<RenderedEmail> => Promise.reject(new Error('This 
  * document has them, Throw away the draft and a preview link. Edits autosave to the host's draft; Publish is the separate act. Mount it with
  * `key={id}` so switching documents starts a fresh editor.
  */
-export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [], renderControls, notice, aboveCanvas, belowCanvas, labels = {}, onPublished, live = false, onUnpublished, panels: hostPanelsIn = [], locked = false, layout = null, flavor, onFieldSaved, onAskAssistant, canAskAssistant, commentAuthor, onAddressComment, profile = 'page', emailLook = false, quickEdit = false, console: consoleSlot, aside, elementMenuActions, allowedElements, renderAsSent, inboxFields, checkWords }: PageEditorProps): React.JSX.Element {
+export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [], renderControls, notice, aboveCanvas, belowCanvas, labels = {}, onPublished, onRolledBack, live = false, onUnpublished, panels: hostPanelsIn = [], locked = false, layout = null, flavor, onFieldSaved, onAskAssistant, canAskAssistant, commentAuthor, onAddressComment, profile = 'page', emailLook = false, quickEdit = false, console: consoleSlot, aside, elementMenuActions, allowedElements, renderAsSent, inboxFields, checkWords }: PageEditorProps): React.JSX.Element {
   const noun = labels.noun ?? 'page';
   const editor = useDocumentEditor(adapter, id, {
     noun,
@@ -288,6 +290,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
     publishedWarning: labels.publishedWarning,
     rolledBackMessage: labels.rolledBackMessage,
     onPublished: () => onPublished?.(),
+    onRolledBack: () => onRolledBack?.(),
   });
   const vars = useOwnVars();
   const isEmail = profile === 'email';
