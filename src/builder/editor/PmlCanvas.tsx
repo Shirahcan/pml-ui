@@ -175,7 +175,13 @@ export function PmlCanvas({
   const bar = useRef<HTMLDivElement>(null);
   const quick = useQuickEdit({ nodes, canvas, onEditText, onEditWords, quickEditAll, onQuickEdit, documentText });
   // The element under the pointer, and the element whose menu is open (it stays while the menu is).
-  const [hovered, setHovered] = useState<number[] | null>(null);
+  // A hover belongs to the selection it was seen under (2026-12-18): after the bar's Up or Down the pointer still rests
+  // on the OLD slot, which now holds a different element, so the bar jumped to that one and a second Up moved the wrong
+  // element back. A new selection drops the hover until the pointer moves again, so the bar follows the moved element.
+  const selectionKey = selectedPath ? selectedPath.join('.') : '';
+  const [hoverSeen, setHoverSeen] = useState<{ path: number[] | null; under: string }>({ path: null, under: '' });
+  const hovered = hoverSeen.under === selectionKey ? hoverSeen.path : null;
+  const setHovered = (path: number[] | null) => setHoverSeen({ path, under: selectionKey });
   const [menuFor, setMenuFor] = useState<number[] | null>(null);
   const deep = onSelectPath !== undefined;
   const same = (a: number[] | null | undefined, b: number[] | null | undefined) => (a ?? []).join('.') === (b ?? []).join('.') && a != null && b != null;

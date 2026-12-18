@@ -261,6 +261,35 @@ describe("the hover bar over words (owner 2026-11-17: over text it never showed,
     fireEvent.mouseMove(text.closest('p') as HTMLElement);
     expect(screen.getByRole('toolbar', { name: 'Paragraph tools' })).toBe(bar);
   });
+
+  it('after Up, the bar stays on the MOVED element, though the pointer still rests on its old slot (2026-12-18)', async () => {
+    const page = [
+      { primitive: 'p', children: [{ primitive: 'text', props: { value: 'The first paragraph.' } }] },
+      { primitive: 'divider' },
+    ] as unknown as PmlNode[];
+    const adapter = {
+      load: vi.fn(async () => ({ document: { nodes: page }, revision: 'd1', meta: { title: 'A post', slug: 'a-post', status: 'draft', publishedAt: null, hasUnpublishedChanges: true, publicUrl: null } })),
+      saveDraft: vi.fn(async () => ({ revision: 'd2' })),
+      preview: vi.fn(async (_id: string, nodes: PmlNode[]) => ({ tree: nodes, natives: null, error: null })),
+      preflight: vi.fn(async () => ({ mayPublish: true, findings: [] })),
+    } as unknown as EditableDocumentAdapter;
+    render(<PageEditor adapter={adapter} id="p1" labels={{ noun: 'post' }} />);
+
+    // Select the divider, then rest the pointer on it (its slot, section 2) as a person does on the way to Up.
+    await screen.findByText('The first paragraph.', {}, { timeout: 3000 });
+    const slot = document.querySelector('[data-pml-section="1"]') as HTMLElement;
+    fireEvent.click(slot);
+    fireEvent.mouseMove(slot);
+    const bar = await screen.findByRole('toolbar', { name: 'Divider tools' }, { timeout: 3000 });
+    fireEvent.click(within(bar).getByRole('button', { name: 'Move this divider up' }));
+
+    // The divider is first now; its bar is still the divider's (Up has nowhere to go, Down moves it back).
+    await waitFor(() => {
+      const after = screen.getByRole('toolbar', { name: 'Divider tools' });
+      expect((within(after).getByRole('button', { name: 'Move this divider up' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+    expect(screen.queryByRole('toolbar', { name: 'Paragraph tools' })).toBeNull();
+  });
 });
 
 describe('the bar on the canvas', () => {
