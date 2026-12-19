@@ -36,6 +36,16 @@ describe('PageEditor', () => {
     expect(await screen.findByRole('complementary', { name: 'Layers' })).toBeTruthy();
   });
 
+  it('picks a section the moment it is added, so its own tools are ready without hunting for it at the end', async () => {
+    render(<PageEditor adapter={fakeAdapter()} id="p1" labels={{ noun: 'post' }} />);
+
+    await screen.findByRole('heading', { name: 'Who can apply' }, { timeout: 3000 });
+    fireEvent.click(screen.getByRole('button', { name: /Add a section/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Divider' }));
+
+    expect(await screen.findByRole('button', { name: 'Remove this divider' }, { timeout: 3000 })).toBeTruthy();
+  });
+
   it('says plainly at the top of the canvas when a design never draws, and tells the host once', async () => {
     const onError = vi.fn();
     const preview = vi.fn(async () => ({ tree: [], natives: null, error: { message: '"value" must be a string.', path: 'node.props.value' } }));

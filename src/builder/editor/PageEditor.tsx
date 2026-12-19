@@ -761,7 +761,18 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
           open={adding}
           onOpenChange={setAdding}
           existing={nodes}
-          onAdd={(node: PmlNode) => change([...nodes, node])}
+          // The new section is picked as soon as it lands (2026-12-19), as "Add above / below" already does: it goes at
+          // the end, often below the fold, and a person had to find and click it before doing anything with it.
+          onAdd={(node: PmlNode) => {
+            const index = nodes.length;
+
+            change([...nodes, node]);
+            selectPath([index]);
+            // Brought into view once it is drawn (two frames: the change renders, then the canvas paints it).
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => document.querySelector(`[data-pml-section="${index}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })),
+            );
+          }}
           unavailable={addUnavailable}
           title={addLabel}
           description={isEmail ? EMAIL_WORDS.addDescription : undefined}

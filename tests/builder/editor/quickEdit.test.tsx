@@ -120,6 +120,21 @@ describe('rich quick edits', () => {
     expect(paragraph.style.visibility).toBe('');
   });
 
+  it('Enter finishes the edit as the one-line box does, while Shift+Enter stays in it to add a line', async () => {
+    const onQuickEdit = vi.fn();
+    render(<PmlCanvas {...base} nodes={rich} compiled={rich} onSelectPath={vi.fn()} onEditText={vi.fn()} onEditWords={vi.fn()} quickEditAll onQuickEdit={onQuickEdit} />);
+
+    fireEvent.doubleClick(screen.getByText('Calgary'));
+    const toolbar = await screen.findByRole('toolbar', { name: 'Format these words' });
+
+    fireEvent.keyDown(toolbar, { key: 'Enter', shiftKey: true });
+    expect(screen.queryByRole('toolbar', { name: 'Format these words' })).toBeTruthy();
+
+    fireEvent.keyDown(toolbar, { key: 'Enter' });
+    expect(screen.queryByRole('toolbar', { name: 'Format these words' })).toBeNull();
+    expect(onQuickEdit).toHaveBeenLastCalledWith(false);
+  });
+
   it('clicking away without a change keeps nothing, and a heading whose words are a prop keeps the plain box', async () => {
     const onEditWords = vi.fn();
     render(<PmlCanvas {...base} nodes={rich} compiled={rich} onSelectPath={vi.fn()} onEditText={vi.fn()} onEditWords={onEditWords} quickEditAll onQuickEdit={vi.fn()} />);
