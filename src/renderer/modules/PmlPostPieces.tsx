@@ -134,12 +134,16 @@ export function PmlPostDek({ props, className, style, inCanvas }: PieceProps): R
 }
 
 export function PmlPostAuthor({ props, className, style, inCanvas }: PieceProps): React.JSX.Element | null {
-  const name = str(resolved(props).author_name);
+  const fields = resolved(props);
+  const name = str(fields.author_name);
+  // A listed author's role or credential, beside the name (owner 2026-12-19: "By Ada Okafor, RCIC").
+  const role = name ? str(fields.author_role) : '';
   if (!name && !inCanvas) return null;
 
   return (
     <span className={className} style={style}>
       By <Value text={name} empty="Author not set" />
+      {role ? `, ${role}` : null}
     </span>
   );
 }

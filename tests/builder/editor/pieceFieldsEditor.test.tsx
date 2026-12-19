@@ -192,6 +192,45 @@ describe("a post piece's own panel (owner 2026-11-17: each section offers its ow
   });
 });
 
+describe("a post's author picked from the product's author list (owner 2026-12-19)", () => {
+  function listAdapter() {
+    const adapter = fakeAdapter();
+    const withAuthor = [
+      { primitive: 'box', part: 'header', children: [{ primitive: 'post_title', props: { resolved } }, { primitive: 'post_author', props: { resolved } }] },
+    ] as unknown as PmlNode[];
+    adapter.load = vi.fn(async () => ({ document: { nodes: withAuthor }, revision: 'd1', meta: { title: 'Work permits', slug: 'work-permits', status: 'draft', publishedAt: null, hasUnpublishedChanges: true, publicUrl: null } })) as never;
+    // The product keeps an author list: it offers the pick, never the typed name.
+    adapter.fields.describe = vi.fn(async () => [
+      { name: 'title', label: 'Title', kind: 'text', max: 200, group: { key: 'post', label: 'The post' } },
+      {
+        name: 'author_id', label: 'Author', kind: 'choice', group: { key: 'post', label: 'The post' },
+        options: [{ value: '', label: 'No author' }, { value: '3', label: 'Ada Okafor (RCIC)' }, { value: '5', label: 'Portify Editorial Team' }],
+      },
+    ]) as never;
+    adapter.fields.read = vi.fn(async () => ({ values: { title: 'Work permits', author_id: 5, author_name: 'Portify Editorial Team' }, revision: '1' })) as never;
+
+    return adapter;
+  }
+
+  it('a double-click on the byline opens the Author list instead of a text box, and a pick writes the author', async () => {
+    const adapter = listAdapter();
+    render(<PageEditor adapter={adapter} id="p1" labels={{ noun: 'post' }} layout={layout} profile="post" />);
+
+    const byline = await screen.findByText(/Portify Editorial Team/, {}, { timeout: 3000 });
+    await waitFor(() => expect(adapter.fields.describe).toHaveBeenCalled());
+    fireEvent.click(byline);
+    fireEvent.doubleClick(byline);
+
+    expect(screen.queryByRole('textbox', { name: 'Edit this text' })).toBeNull();
+    const panel = await screen.findByRole('complementary', { name: 'Author' }, { timeout: 3000 });
+    const pick = (await within(panel).findByLabelText('Author')) as HTMLSelectElement;
+    fireEvent.change(pick, { target: { value: '3' } });
+
+    await waitFor(() => expect(adapter.fields.write).toHaveBeenCalledWith('p1', 'author_id', '3', '1', expect.any(String)));
+    expect(adapter.fields.write).not.toHaveBeenCalledWith('p1', 'author_name', expect.anything(), expect.anything(), expect.anything());
+  });
+});
+
 describe('notes on the canvas', () => {
   it('draws the Purpose line quietly and a VERIFY check in amber, removed with one click', async () => {
     const adapter = fakeAdapter();

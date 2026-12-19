@@ -61,6 +61,11 @@ describe('post pieces', () => {
     expect([...c.querySelectorAll('ul[aria-label="Tags"] li')].map((li) => li.textContent)).toEqual(['Work permits', 'LMIA']);
   });
 
+  it("a listed author's role sits beside their name in the byline (owner 2026-12-19)", () => {
+    const c = draw([{ primitive: 'post_author', props: { resolved: { ...resolved, author_role: 'RCIC, licence R512345' } } }] as unknown as PmlNode[]);
+    expect(words(c)).toContain('By Lara Taj, RCIC, licence R512345');
+  });
+
   it('a piece with nothing to show draws nothing on the page', () => {
     const c = draw([
       { primitive: 'post_title', props: { resolved: {} } },

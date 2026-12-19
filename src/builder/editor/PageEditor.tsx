@@ -329,12 +329,20 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
   // Details, its menu and its tabs hold only the document's own groups.
   const fieldGroups = useMemo(() => allFieldGroups.filter((group) => !group.part), [allFieldGroups]);
   const partGroups = useMemo(() => allFieldGroups.filter((group) => group.part), [allFieldGroups]);
+  // The fields the product offers for THIS document, null until read. A piece may show either of two fields (a post's
+  // author: a typed name, or a pick from the author list once the product keeps one), so a double-click types a field
+  // in place only when the product offers it; otherwise the piece's panel opens with what it does offer.
+  const [describedNames, setDescribedNames] = useState<ReadonlySet<string> | null>(null);
   useEffect(() => {
     let alive = true;
 
     adapter.fields
       ?.describe(id)
-      .then((list) => alive && setFieldGroups(fieldGroupsOf(list)))
+      .then((list) => {
+        if (!alive) return;
+        setFieldGroups(fieldGroupsOf(list));
+        setDescribedNames(new Set(list.map((field) => field.name)));
+      })
       // The Details panel reports its own load failure when opened; here it only means no group menu yet.
       .catch(() => undefined);
 
@@ -373,7 +381,12 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
   const fieldsPort = adapter.fields;
   const documentText = fieldsPort
     ? {
-        fieldOf: (node: PmlNode) => pieceOf(pieces, node)?.quickEdit,
+        fieldOf: (node: PmlNode) => {
+          const field = pieceOf(pieces, node)?.quickEdit;
+
+          // Before the list is read, the piece's own quick-edit field (the title must not wait on it).
+          return field !== undefined && (describedNames === null || describedNames.has(field)) ? field : undefined;
+        },
         read: async (name: string) => {
           try {
             const read = await fieldsPort.read(id);

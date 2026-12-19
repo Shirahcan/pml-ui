@@ -66,7 +66,8 @@ export function PmlPostHeader({ props, className, style }: { props: Record<strin
   const tags = Array.isArray(f.tags) ? f.tags.filter((t): t is string => typeof t === 'string') : [];
   const sources = Array.isArray(f.sources) ? f.sources.length : 0;
   const minutes = typeof f.read_minutes === 'number' && f.read_minutes > 0 ? f.read_minutes : 0;
-  const byline = [str(f.author_name) ? `By ${str(f.author_name)}` : '', postDate(f.published_at) ? `Published ${postDate(f.published_at)}` : '', minutes ? `${minutes} min read` : ''].filter(Boolean);
+  const author = str(f.author_name) ? [str(f.author_name), str(f.author_role)].filter(Boolean).join(', ') : '';
+  const byline = [author ? `By ${author}` : '', postDate(f.published_at) ? `Published ${postDate(f.published_at)}` : '', minutes ? `${minutes} min read` : ''].filter(Boolean);
   const verified = postDate(f.last_verified_at);
 
   return (
