@@ -27,7 +27,8 @@ export interface QuickEditOptions {
     /** The one document field this element's words are, when a double-click types it in place (its profile's piece). */
     fieldOf: (node: PmlNode) => string | undefined;
     read: (name: string) => Promise<{ value: string; revision: string }>;
-    write: (name: string, value: string, revision: string) => void;
+    /** `before` is the words as they were opened, so the host can offer the change to Undo. */
+    write: (name: string, value: string, revision: string, before?: string) => void;
   };
 }
 
@@ -215,7 +216,7 @@ export function useQuickEdit({ nodes, canvas, onEditText, onEditWords, quickEdit
       onCancel={end}
       onCommit={(value) => {
         if (value !== text.value) {
-          if (text.documentRevision !== undefined) documentText?.write(text.field, value, text.documentRevision);
+          if (text.documentRevision !== undefined) documentText?.write(text.field, value, text.documentRevision, text.value);
           else onEditText?.(text.path, text.field, value);
         }
         end();

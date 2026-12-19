@@ -7,7 +7,7 @@ import type { DocumentLibraryComponent, DocumentPartial } from '../components';
 import { isConflict, isPlaceholders, isRefused, type EditableDocumentAdapter, type DocumentPlaceholders, type DocumentPreflight } from '../document';
 import { useBuilderHost } from './host';
 import { useCompiledPreview } from './useCompiledPreview';
-import { useEditHistory } from './useEditHistory';
+import { useEditHistory, type HistoryStep } from './useEditHistory';
 
 /** The assistant's PENDING proposal: in memory only until the author accepts it. */
 export interface PendingProposal {
@@ -347,15 +347,24 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
     [history, show],
   );
 
-  const undoEdit = useCallback(() => {
-    const previous = history.undo(latestNodes.current);
-    if (previous) show(previous);
-  }, [history, show]);
+  // A field step (a title typed on the canvas) is written back by the page, which owns the document's fields port.
+  const fieldWriter = useRef<((field: string, value: string) => void) | null>(null);
+  const setFieldWriter = useCallback((write: ((field: string, value: string) => void) | null) => {
+    fieldWriter.current = write;
+  }, []);
 
-  const redoEdit = useCallback(() => {
-    const next = history.redo(latestNodes.current);
-    if (next) show(next);
-  }, [history, show]);
+  const apply = useCallback(
+    (step: HistoryStep | null) => {
+      if (!step) return;
+      if (step.kind === 'tree') show(step.nodes);
+      else fieldWriter.current?.(step.field, step.value);
+    },
+    [show],
+  );
+
+  const undoEdit = useCallback(() => apply(history.undo(latestNodes.current)), [history, apply]);
+
+  const redoEdit = useCallback(() => apply(history.redo(latestNodes.current)), [history, apply]);
 
   useEffect(() => {
     return () => {
@@ -585,6 +594,8 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
     copyPreviewLink,
     undoEdit,
     redoEdit,
+    recordField: history.recordField,
+    setFieldWriter,
     canUndo: history.canUndo,
     canRedo: history.canRedo,
     conflict,

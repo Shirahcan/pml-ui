@@ -85,6 +85,28 @@ describe("a post piece's own panel (owner 2026-11-17: each section offers its ow
     expect(adapter.saveDraft).not.toHaveBeenCalled();
   });
 
+  it('Undo takes back a title typed in place, and Redo puts it back, each at the field’s current revision', async () => {
+    const adapter = fakeAdapter();
+    render(<PageEditor adapter={adapter} id="p1" labels={{ noun: 'post' }} layout={layout} profile="post" />);
+    // The bar's own buttons, as the host draws them from the editor's controls.
+    const undo = () => screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;
+    const redo = () => screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement;
+
+    fireEvent.doubleClick(await screen.findByRole('heading', { level: 1, name: 'Work permits' }, { timeout: 3000 }));
+    const box = (await screen.findByRole('textbox', { name: 'Edit this text' })) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'Work permits in 2026' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => expect(undo().disabled).toBe(false));
+
+    fireEvent.click(undo());
+    await waitFor(() => expect(adapter.fields.write).toHaveBeenLastCalledWith('p1', 'title', 'Work permits', '1', expect.any(String)));
+    expect(redo().disabled).toBe(false);
+
+    fireEvent.click(redo());
+    await waitFor(() => expect(adapter.fields.write).toHaveBeenLastCalledWith('p1', 'title', 'Work permits in 2026', '1', expect.any(String)));
+    expect(adapter.saveDraft).not.toHaveBeenCalled();
+  });
+
   it('lets the host compile the canvas again after it changed a field itself, keeping the undo history', async () => {
     const adapter = fakeAdapter();
     let controls = null as import('../../../src/builder/editor/PageEditor').PageEditorControls | null;

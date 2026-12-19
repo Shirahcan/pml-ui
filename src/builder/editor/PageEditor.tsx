@@ -385,7 +385,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
             throw error;
           }
         },
-        write: (name: string, value: string, revision: string) => {
+        write: (name: string, value: string, revision: string, before?: string) => {
           fieldsPort
             .write(id, name, value, revision, editor.session)
             .then((result) => {
@@ -395,11 +395,36 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
                 return;
               }
               fieldSaved(name);
+              // Undo takes it back like any change on the canvas (2026-12-19).
+              if (before !== undefined) editor.recordField({ field: name, before, after: value });
             })
             .catch((error) => host.onError(error));
         },
       }
     : undefined;
+
+  // Undo / Redo of a field typed in place: written back at the field's CURRENT revision, read fresh, so the step
+  // lands even after other saves; a change made somewhere else meanwhile is still refused, never overwritten.
+  useEffect(() => {
+    editor.setFieldWriter(
+      fieldsPort
+        ? (name: string, value: string) => {
+            fieldsPort
+              .read(id)
+              .then((read) => fieldsPort.write(id, name, value, read.revision, editor.session))
+              .then((result) => {
+                if (isConflict(result)) {
+                  host.onError(new Error(`This ${noun} was changed somewhere else, so that step could not be undone. Open its details to load the latest.`));
+
+                  return;
+                }
+                fieldSaved(name);
+              })
+              .catch((error) => host.onError(error));
+          }
+        : null,
+    );
+  });
 
   // No element is locked (owner 2026-11-18, "don't lock any element/component"): every element deletes; a template's
   // required parts and limits are findings at Run the checks. One rule, shared with the selection bar.
