@@ -69,6 +69,8 @@ export function PmlPostHeader({ props, className, style }: { props: Record<strin
   const minutes = typeof f.read_minutes === 'number' && f.read_minutes > 0 ? f.read_minutes : 0;
   const author = str(f.author_name) ? [str(f.author_name), str(f.author_role)].filter(Boolean).join(', ') : '';
   const byline = [author ? `By ${author}` : '', postDate(f.published_at) ? `Published ${postDate(f.published_at)}` : '', minutes ? `${minutes} min read` : ''].filter(Boolean);
+  // A listed author's page (pml-kit 0.77.0 keeps only a web address): the "By ..." part opens it (2026-12-20).
+  const authorUrl = author && /^https?:\/\//i.test(str(f.author_url)) ? str(f.author_url) : '';
   const verified = postDate(f.last_verified_at);
 
   return (
@@ -87,7 +89,7 @@ export function PmlPostHeader({ props, className, style }: { props: Record<strin
       {str(category.name) ? <span className={`${BADGE} w-max rounded-md uppercase tracking-wider`}>{str(category.name)}</span> : null}
       <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">{title}</h1>
       {str(f.dek) ? <p className="max-w-[62ch] text-lg opacity-75">{str(f.dek)}</p> : null}
-      {byline.length ? <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-75">{byline.map((part) => <span key={part}>{part}</span>)}</p> : null}
+      {byline.length ? <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-75">{byline.map((part, i) => (i === 0 && authorUrl ? <a key={part} href={authorUrl} className="hover:underline">{part}</a> : <span key={part}>{part}</span>))}</p> : null}
       {str(reviewer.name) || verified || sources ? (
         <ul className="flex flex-wrap gap-2" aria-label="About this post">
           {str(reviewer.name) ? (

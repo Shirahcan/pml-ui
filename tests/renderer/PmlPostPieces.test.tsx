@@ -66,6 +66,17 @@ describe('post pieces', () => {
     expect(words(c)).toContain('By Lara Taj, RCIC, licence R512345');
   });
 
+  it("a listed author's name opens their page; a non-web address never becomes a link (2026-12-20)", () => {
+    const linked = draw([{ primitive: 'post_author', props: { resolved: { ...resolved, author_url: 'https://example.test/blog/author/lara-taj' } } }] as unknown as PmlNode[]);
+    const a = linked.querySelector('a');
+    expect(a?.getAttribute('href')).toBe('https://example.test/blog/author/lara-taj');
+    expect(a?.textContent).toBe('Lara Taj');
+
+    const unsafe = draw([{ primitive: 'post_author', props: { resolved: { ...resolved, author_url: 'javascript:alert(1)' } } }] as unknown as PmlNode[]);
+    expect(unsafe.querySelector('a')).toBeNull();
+    expect(words(unsafe)).toContain('By Lara Taj');
+  });
+
   it('a piece with nothing to show draws nothing on the page', () => {
     const c = draw([
       { primitive: 'post_title', props: { resolved: {} } },

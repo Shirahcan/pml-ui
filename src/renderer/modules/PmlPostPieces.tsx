@@ -138,11 +138,14 @@ export function PmlPostAuthor({ props, className, style, inCanvas }: PieceProps)
   const name = str(fields.author_name);
   // A listed author's role or credential, beside the name (owner 2026-12-19: "By Ada Okafor, RCIC").
   const role = name ? str(fields.author_role) : '';
+  // A listed author's page (pml-kit 0.77.0 keeps only a web address): the name opens it, as a written post's byline
+  // does (gap found 2026-12-20). Never on the canvas, where a click edits the piece.
+  const url = name && !inCanvas && /^https?:\/\//i.test(str(fields.author_url)) ? str(fields.author_url) : '';
   if (!name && !inCanvas) return null;
 
   return (
     <span className={className} style={style}>
-      By <Value text={name} empty="Author not set" />
+      By {url ? <a href={url} className="hover:underline" style={{ color: 'inherit', textDecoration: 'none' }}><Value text={name} empty="Author not set" /></a> : <Value text={name} empty="Author not set" />}
       {role ? `, ${role}` : null}
     </span>
   );
