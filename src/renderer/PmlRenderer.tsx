@@ -79,6 +79,7 @@ import { ACCENT_BUTTON, bodyScale, gapClass, headingScale, panelGutterClass, res
 import { anchorId, pageOutline, withDerivedAnchors, type OutlineEntry } from '../pml/anchors';
 import { PmlCarousel, PmlMarquee } from './PmlCarousel';
 import { assertSafeUrl } from '../security/assertSafeUrl';
+import { storedMediaSizes } from './storedMedia';
 import { applyMutation, truthy, type PageRuntime, type Value } from '../psl';
 import { FieldError, FormErrorsContext, FormResults, fieldErrorId, isFormOutcome, type FormOutcome } from './formOutcome';
 import { checkForm } from '../helper/helperValidation';
@@ -1421,6 +1422,7 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={assertSafeUrl(src)}
+            {...storedMediaSizes(src, '(min-width: 1280px) 1280px, 100vw')}
             alt={str(p.alt)}
             className={`w-full rounded-[var(--site-radius)] ${IMAGE_RATIO[str(p.ratio)] ?? ''} ${IMAGE_FIT[str(p.fit)] ?? 'object-cover'} ${IMAGE_FOCAL[str(p.focal)] ?? ''}`.replace(/\s+/g, ' ').trim()}
           />

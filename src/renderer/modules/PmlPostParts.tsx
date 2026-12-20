@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { BadgeCheck, CalendarCheck, FileText, ImageIcon } from 'lucide-react';
+import { storedMediaSizes } from '../storedMedia';
 
 /**
  * The post parts (post layouts C2b, owner 2026-11-16: "the overall structure of what the post will look (title, tags,
@@ -145,7 +146,7 @@ export function PmlPostCover({ props, className, style }: { props: Record<string
 
   return (
     <figure className={className} style={style}>
-      <img src={url} alt={str(cover.alt)} className="w-full rounded-[var(--site-radius)] object-cover" style={{ aspectRatio: ratio, maxHeight: COVER_MAX_HEIGHT }} />
+      <img src={url} {...storedMediaSizes(url, '(min-width: 1280px) 1280px, 100vw')} alt={str(cover.alt)} className="w-full rounded-[var(--site-radius)] object-cover" style={{ aspectRatio: ratio, maxHeight: COVER_MAX_HEIGHT }} />
       {str(cover.caption) ? <figcaption className="mt-2 text-sm opacity-70">{str(cover.caption)}</figcaption> : null}
     </figure>
   );
