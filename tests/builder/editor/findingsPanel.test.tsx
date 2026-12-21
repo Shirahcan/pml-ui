@@ -29,6 +29,33 @@ describe('FindingsPanel', () => {
     expect(screen.getByText('Use one main title.')).toBeTruthy();
   });
 
+  it('draws the host’s own action under each finding it can act on, and none where it returns null', () => {
+    const preflight: DocumentPreflight = {
+      mayPublish: false,
+      findings: [
+        finding({ severity: 'block', rule: 'readiness.author', message: 'Name the author.' }),
+        finding({ severity: 'warn', rule: 'pack.word', message: 'Could read as a promise.' }),
+        finding({ source: 'structure', severity: 'warn', rule: 's', message: 'Use one main title.' }),
+      ],
+    };
+    const seen: string[] = [];
+    render(
+      <FindingsPanel
+        preflight={preflight}
+        renderAction={(f) => {
+          seen.push(f.rule);
+
+          return f.rule === 'readiness.author' ? null : <button type="button">Fix {f.rule}</button>;
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Fix pack.word' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Fix readiness.author' })).toBeNull();
+    // Structure advice never stops a publish and carries no action.
+    expect(seen).toEqual(['readiness.author', 'pack.word']);
+  });
+
   it('says publishing waits when a check could not run, and is calm when there is nothing to change', () => {
     const { rerender } = render(<FindingsPanel preflight={{ mayPublish: false, findings: [], incomplete: true }} />);
     expect(screen.getByText(/could not fully check this just now/)).toBeTruthy();

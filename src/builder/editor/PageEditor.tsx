@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 
 import { elementLabel, getNodeAtPath, moveTopLevel, pieceOf, piecesOf, PML_CATALOG_BY_NAME, removeNodeAtPath, updateNodeAtPath, type PmlNode, type ProfileKey } from '../../language';
 import { CARD_ELEMENTS } from '../../card/cardFrame';
-import { fieldGroupsOf, isConflict, partGroupAt, type DocumentFieldGroup, type DocumentLayout, type EditableDocumentAdapter } from '../document';
+import { fieldGroupsOf, isConflict, partGroupAt, type DocumentFieldGroup, type DocumentFinding, type DocumentLayout, type EditableDocumentAdapter } from '../document';
 import type { PmlSite } from '../../renderer/PmlRenderer';
 import { Button } from '../ui/controls';
 import {
@@ -267,6 +267,11 @@ export interface PageEditorProps {
    * Comment and Remove. The menu itself (move, duplicate, copy, paste, wrap, unwrap, remove) is the Studio's.
    */
   elementMenuActions?: StudioElementAction[];
+  /**
+   * The host's own action on one "Run the checks" finding (Portify 05a: "Fix with Porter", a console turn the admin asked
+   * for). Return null for a finding it cannot act on. Absent: the findings carry no action.
+   */
+  renderFindingAction?: (finding: DocumentFinding) => ReactNode;
 }
 
 const NO_SITE: PmlSite = {};
@@ -282,7 +287,7 @@ const NO_AS_SENT = (): Promise<RenderedEmail> => Promise.reject(new Error('This 
  * document has them, Throw away the draft and a preview link. Edits autosave to the host's draft; Publish is the separate act. Mount it with
  * `key={id}` so switching documents starts a fresh editor.
  */
-export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [], renderControls, notice, aboveCanvas, belowCanvas, labels = {}, onPublished, onRolledBack, live = false, onUnpublished, panels: hostPanelsIn = [], locked = false, layout = null, flavor, onFieldSaved, onAskAssistant, canAskAssistant, commentAuthor, onAddressComment, profile = 'page', emailLook = false, quickEdit = false, console: consoleSlot, aside, elementMenuActions, allowedElements, renderAsSent, inboxFields, checkWords }: PageEditorProps): React.JSX.Element {
+export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [], renderControls, notice, aboveCanvas, belowCanvas, labels = {}, onPublished, onRolledBack, live = false, onUnpublished, panels: hostPanelsIn = [], locked = false, layout = null, flavor, onFieldSaved, onAskAssistant, canAskAssistant, commentAuthor, onAddressComment, profile = 'page', emailLook = false, quickEdit = false, console: consoleSlot, aside, elementMenuActions, allowedElements, renderAsSent, inboxFields, checkWords, renderFindingAction }: PageEditorProps): React.JSX.Element {
   const noun = labels.noun ?? 'page';
   const editor = useDocumentEditor(adapter, id, {
     noun,
@@ -789,7 +794,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
             />
           ) : panel === 'checks' ? (
             editor.scan ? (
-              <FindingsPanel preflight={editor.scan} words={isEmail ? email.findingsWords : { clean: 'Nothing here needs to change. Ready to publish.' }} />
+              <FindingsPanel preflight={editor.scan} words={isEmail ? email.findingsWords : { clean: 'Nothing here needs to change. Ready to publish.' }} renderAction={renderFindingAction} />
             ) : (
               <p className="text-sm text-[var(--pb-muted)]">Running the checks...</p>
             )

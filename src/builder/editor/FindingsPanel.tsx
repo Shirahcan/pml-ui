@@ -49,13 +49,21 @@ export const DEFAULT_FINDINGS_WORDS: FindingsWords = {
  * in plain language and, where the check offers one, a rewrite to copy. Structure advice (headings, alt text, button
  * names) sits apart because it never stops a publish. `info` findings are not shown.
  */
-export function FindingsPanel({ preflight, words }: { preflight: DocumentPreflight; words?: Partial<FindingsWords> }): React.JSX.Element {
+export function FindingsPanel({ preflight, words, renderAction }: {
+  preflight: DocumentPreflight;
+  words?: Partial<FindingsWords>;
+  /**
+   * The host's own action on one blocking or warning finding (e.g. "Fix with <assistant>", which hands it to the host's
+   * console). Return null for a finding the host cannot act on. Absent: no action, as before.
+   */
+  renderAction?: (finding: DocumentFinding) => ReactNode;
+}): React.JSX.Element {
   const w = { ...DEFAULT_FINDINGS_WORDS, ...words };
   const structure = preflight.findings.filter((f) => f.source === 'structure');
 
   return (
     <div className="space-y-3">
-      <Findings preflight={preflight} words={w} />
+      <Findings preflight={preflight} words={w} renderAction={renderAction} />
       {structure.length > 0 ? <StructureAdvice items={structure} words={w} /> : null}
     </div>
   );
@@ -80,7 +88,7 @@ function StructureAdvice({ items, words }: { items: DocumentFinding[]; words: Fi
   );
 }
 
-function Findings({ preflight, words }: { preflight: DocumentPreflight; words: FindingsWords }): React.JSX.Element {
+function Findings({ preflight, words, renderAction }: { preflight: DocumentPreflight; words: FindingsWords; renderAction?: (finding: DocumentFinding) => ReactNode }): React.JSX.Element {
   const shown = preflight.findings.filter((f) => f.source !== 'structure' && f.severity !== 'info');
   const blockers = shown.filter((f) => f.severity === 'block');
   const warnings = shown.filter((f) => f.severity !== 'block');
@@ -115,7 +123,7 @@ function Findings({ preflight, words }: { preflight: DocumentPreflight; words: F
           </p>
           <div className="space-y-3">
             {blockers.map((finding, i) => (
-              <FindingCard key={i} finding={finding} tone="block" words={words} />
+              <FindingCard key={i} finding={finding} tone="block" words={words} action={renderAction?.(finding)} />
             ))}
           </div>
         </div>
@@ -130,7 +138,7 @@ function Findings({ preflight, words }: { preflight: DocumentPreflight; words: F
           <p className="mb-3 text-xs text-amber-800/80">{words.warningsIntro}</p>
           <div className="space-y-3">
             {warnings.map((finding, i) => (
-              <FindingCard key={i} finding={finding} tone="warn" words={words} />
+              <FindingCard key={i} finding={finding} tone="warn" words={words} action={renderAction?.(finding)} />
             ))}
           </div>
         </div>
@@ -139,7 +147,7 @@ function Findings({ preflight, words }: { preflight: DocumentPreflight; words: F
   );
 }
 
-function FindingCard({ finding, tone, words }: { finding: DocumentFinding; tone: 'block' | 'warn'; words: FindingsWords }): React.JSX.Element {
+function FindingCard({ finding, tone, words, action }: { finding: DocumentFinding; tone: 'block' | 'warn'; words: FindingsWords; action?: ReactNode }): React.JSX.Element {
   const host = useBuilderHost();
 
   const copy = async (text: string) => {
@@ -172,6 +180,8 @@ function FindingCard({ finding, tone, words }: { finding: DocumentFinding; tone:
           </button>
         </div>
       ) : null}
+
+      {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
 }
