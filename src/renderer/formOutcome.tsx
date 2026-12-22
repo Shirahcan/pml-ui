@@ -6,6 +6,8 @@
  */
 import * as React from 'react';
 
+import type { FieldDeclaration } from '../helper/helperValidation';
+
 export type FormResultItem =
   | { kind: 'say'; text: string }
   | { kind: 'table'; rows: Record<string, unknown>[]; columns?: string[] | null }
@@ -35,6 +37,12 @@ export function isFormOutcome(value: unknown): value is FormOutcome {
 
 /** The field errors of the form being rendered; a field reads its own by name. */
 export const FormErrorsContext = React.createContext<Record<string, string>>({});
+
+/**
+ * The declared rules of the form being rendered (none on an ordinary page). A field declared as a file is drawn as a
+ * file picker whatever kind the page gave it: only a form whose host declares fields can take a file at all.
+ */
+export const FormDeclaredContext = React.createContext<readonly FieldDeclaration[]>([]);
 
 /** The id a field's error line carries, for its control's `aria-describedby`. */
 export function fieldErrorId(name: string): string {

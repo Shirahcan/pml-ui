@@ -81,8 +81,8 @@ import { PmlCarousel, PmlMarquee } from './PmlCarousel';
 import { assertSafeUrl } from '../security/assertSafeUrl';
 import { storedMediaSizes } from './storedMedia';
 import { applyMutation, truthy, type PageRuntime, type Value } from '../psl';
-import { FieldError, FormErrorsContext, FormResults, fieldErrorId, isFormOutcome, type FormOutcome } from './formOutcome';
-import { checkForm } from '../helper/helperValidation';
+import { FieldError, FormDeclaredContext, FormErrorsContext, FormResults, fieldErrorId, isFormOutcome, type FormOutcome } from './formOutcome';
+import { checkForm, type FieldDeclaration } from '../helper/helperValidation';
 
 // URL-typed props (a button href, an image src, the credentials link) are the one place a value can be
 // a `javascript:` / `data:` sink, so every one is routed through assertSafeUrl before it reaches the
@@ -1102,6 +1102,7 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
   const formLive = React.useContext(FormLiveContext);
   const formLayout = React.useContext(FormLayoutContext);
   const fieldErrors = React.useContext(FormErrorsContext);
+  const declaredFields = React.useContext(FormDeclaredContext);
   // True in the builder's Mobile-view preview: collapse multi-column layouts to one column.
   const forceMobile = React.useContext(ForceMobileContext);
   // A table row or cell in the builder marks itself (no wrapper is valid there).
@@ -1522,6 +1523,33 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
         ? { 'aria-invalid': true as const, 'aria-describedby': fieldErrorId(name) }
         : {};
 
+      // Declared as a file: a file picker that offers the accepted types, with the limits said before a file is chosen.
+      const file = declaredFields.find((f) => f.name === name && f.type === 'file');
+      if (file) {
+        const types = (file.types ?? []).map((t) => t.replace(/^\./, ''));
+        const limits = [
+          types.length > 0 ? types.map((t) => t.toUpperCase()).join(', ') : '',
+          file.maxSizeMb !== undefined ? `up to ${file.maxSizeMb} MB` : '',
+        ].filter((l) => l !== '');
+
+        return (
+          <label className={compact ? 'block basis-full' : 'block'}>
+            <span className="mb-1 block text-sm font-medium">{label || file.label}</span>
+            <input
+              type="file"
+              name={name}
+              required={required || file.required === true}
+              disabled={!formLive}
+              accept={types.length > 0 ? types.map((t) => `.${t.toLowerCase()}`).join(',') : undefined}
+              className="w-full rounded-lg border border-current/20 bg-transparent px-3 py-2 text-sm outline-none file:mr-3 file:rounded-full file:border-0 file:bg-[var(--site-accent)] file:px-4 file:py-1.5 file:text-sm file:font-medium file:text-[var(--site-accent-text,#fff)] disabled:opacity-60"
+              {...invalid}
+            />
+            {limits.length > 0 ? <span className="mt-1 block text-xs opacity-70">{limits.join(', ')}</span> : null}
+            <FieldError name={name} message={fieldError} />
+          </label>
+        );
+      }
+
       // A checkbox is its own labelled control (a box beside the label), not a labelled input.
       if (kind === 'checkbox') {
         return (
@@ -1923,6 +1951,9 @@ function useElementView(node: PmlNode, site: PublicSite): React.JSX.Element | nu
   }
 }
 
+/** An ordinary page's form: its host declares no field rules. */
+const NO_FIELDS: readonly FieldDeclaration[] = [];
+
 /**
  * A custom form primitive: its `field` children rendered inside a real <form>, plus a consent
  * checkbox (when the form declares a consent notice) and a submit button. The submit is server-owned
@@ -2023,6 +2054,7 @@ function FormNode({ node, site }: { node: PmlNode; site: PublicSite }): React.JS
 
       <form onSubmit={onSubmit} className={layout === 'stacked' ? 'mt-4 space-y-4' : 'mt-4 space-y-3'} noValidate>
         <FormErrorsContext.Provider value={fieldErrors}>
+        <FormDeclaredContext.Provider value={formFields?.[formKey] ?? NO_FIELDS}>
         <FormLayoutContext.Provider value={layout}>
           {layout === 'prompt' ? (
             // One box the visitor writes into; the round send button sits inside it, bottom right. It
@@ -2056,6 +2088,7 @@ function FormNode({ node, site }: { node: PmlNode; site: PublicSite }): React.JS
             <FormLiveContext.Provider value={live}>{children(node, site, ctx)}</FormLiveContext.Provider>
           )}
         </FormLayoutContext.Provider>
+        </FormDeclaredContext.Provider>
         </FormErrorsContext.Provider>
 
         {consentNotice ? (

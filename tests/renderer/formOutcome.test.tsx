@@ -70,6 +70,41 @@ describe('helper forms', () => {
     await waitFor(() => expect(screen.getByText('Saved.')).toBeTruthy());
   });
 
+  it('draws a field declared as a file as a file picker, says its limits, and sends the file itself', async () => {
+    const submit = vi.fn(async () => ({ ui: [{ kind: 'say', text: 'Added.' }] }));
+    const scan: FieldDeclaration = { name: 'city', type: 'file', label: 'Your scan', required: true, types: ['pdf'], maxSizeMb: 2 };
+    // jsdom's FormData ignores a file list set by a test; a browser's reads the picker's own files, as this one does.
+    const Native = globalThis.FormData;
+    vi.stubGlobal('FormData', class extends Native {
+      constructor(el?: HTMLFormElement) {
+        super(el);
+        el?.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((i) => {
+          if (i.files?.[0]) this.set(i.name, i.files[0]);
+        });
+      }
+    });
+    onTestFinished(() => { vi.unstubAllGlobals(); });
+    const { container } = render(
+      <SiteInteractionProvider value={{ submitForm: submit as never, formFields: { save: [scan] } }}>
+        <PmlRenderer nodes={[form]} site={site} />
+      </SiteInteractionProvider>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input.accept).toBe('.pdf');
+    expect(screen.getByText('PDF, up to 2 MB')).toBeTruthy();
+
+    fireEvent.change(input, { target: { files: [new File(['x'], 'photo.png')] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save my city' }));
+    expect(await screen.findByText('Your scan must be a PDF file.')).toBeTruthy();
+    expect(submit).not.toHaveBeenCalled();
+
+    const pdf = new File(['%PDF'], 'scan.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [pdf] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save my city' }));
+    expect(await screen.findByText('Added.')).toBeTruthy();
+    expect((submit.mock.calls[0] as unknown as [string, Record<string, unknown>])[1].city).toBeInstanceOf(File);
+  });
+
   it('words each rule as the server does', () => {
     expect(checkField({ name: 'a', type: 'money', label: 'Amount', currency: 'CAD', max: 500 }, '600')).toBe('Amount must be at most $500.00.');
     expect(checkField({ name: 'a', type: 'money', label: 'Amount' }, '1.234')).toBe('Amount can have at most 2 decimal places.');
