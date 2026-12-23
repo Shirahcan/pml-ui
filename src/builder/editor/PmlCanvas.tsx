@@ -94,6 +94,7 @@ export function PmlCanvas({
   renderElementMenu,
   onElementContextMenu,
   building = null,
+  locked = false,
   overlay = null,
   frame,
 }: {
@@ -162,6 +163,12 @@ export function PmlCanvas({
    * the phrase for what it is ("the FAQ", "a section").
    */
   building?: { at: number; label: string | null } | null;
+  /**
+   * The document takes no edits (a sent or scheduled email, or the assistant is working on it): the canvas is look-only
+   * and says nothing is on its way, so no skeleton and not busy. A finished email passed as `building` read as one that
+   * never stopped loading (0.17.12).
+   */
+  locked?: boolean;
   /**
    * Drawn over the page, inside the canvas so it scrolls with it: the studio comments' pins (D2).
    * A studio comment is never drawn in the flow; its pin stands on its element instead.
@@ -370,7 +377,7 @@ export function PmlCanvas({
       // `isolate`: the canvas is its own stacking context, so its bars and tools (z-30) stay inside it and never draw
       // over the host's chrome laid over the design, such as the docked Porter console (also z-30, earlier in the page,
       // so the later canvas won the tie; owner 2026-11-18). Menus and dialogs portal to the body, unaffected.
-      className={`relative isolate mx-auto ${width} bg-[var(--site-bg)] text-[var(--site-text)] ${bare ? '' : 'border border-black/10 shadow-sm'} ${frame?.className ?? ''} ${building ? 'pointer-events-none select-none' : ''}`}
+      className={`relative isolate mx-auto ${width} bg-[var(--site-bg)] text-[var(--site-text)] ${bare ? '' : 'border border-black/10 shadow-sm'} ${frame?.className ?? ''} ${building || locked ? 'pointer-events-none select-none' : ''}`}
       style={frame?.style}
     >
       {deep ? <style>{ELEMENT_STYLES}</style> : null}
@@ -389,13 +396,13 @@ export function PmlCanvas({
         surface === 'email' ? (
           <div className="px-6 py-20 text-center">
             <p className="text-sm font-medium">This email has no blocks yet</p>
-            <p className="mt-1 text-sm opacity-60">Use Add a block below the email to start it.</p>
+            {locked ? null : <p className="mt-1 text-sm opacity-60">Use Add a block below the email to start it.</p>}
           </div>
         ) : noun ? (
           // The shared PageEditor names its document and has its Add button under the canvas, not in a menu.
           <div className="px-6 py-20 text-center">
             <p className="text-sm font-medium">This {noun} is empty</p>
-            <p className="mt-1 text-sm opacity-60">Use Add a section below to start it.</p>
+            {locked ? null : <p className="mt-1 text-sm opacity-60">Use Add a section below to start it.</p>}
           </div>
         ) : (
           <div className="px-6 py-20 text-center">
@@ -445,7 +452,7 @@ export function PmlCanvas({
               className={`group relative cursor-pointer ${selectionCornerClass(node.style)} ${selected ? SELECTED : IDLE}`}
             >
               {comment ? (
-                <CommentStrip text={typeof node.comment === 'string' ? node.comment : ''} onRemove={building ? undefined : () => onDelete(index)} />
+                <CommentStrip text={typeof node.comment === 'string' ? node.comment : ''} onRemove={building || locked ? undefined : () => onDelete(index)} />
               ) : preview ? (
                 <SectionPreview preview={preview} natives={natives} site={site} mobile={viewport === 'mobile'} outline={outline} index={deep ? index : null} />
               ) : (

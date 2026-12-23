@@ -644,8 +644,8 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
             <PmlCanvas
               // A page has no frame on the site, so none on the canvas (owner 2026-11-17, T1: "no global/total border").
               bare={!isEmail && !emailLook}
-              // Locked while the assistant works: the canvas's own "building" state takes no presses (no skeleton row).
-              building={locked ? { at: nodes.length + 1, label: null } : null}
+              // Look-only, and never `building`: a sent email is finished, and "building" drew a skeleton row under it.
+              locked={locked}
               afterSection={layout && layout.parts.length > 0 ? (index) => <PartGuides nodes={nodes} index={index} layout={layout} change={change} /> : undefined}
               nodes={nodes}
               compiled={editor.compiled}

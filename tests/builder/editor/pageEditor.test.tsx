@@ -385,9 +385,19 @@ describe('PageEditor and the host console', () => {
   });
 
   it('takes no edits on the canvas while locked', async () => {
-    render(<PageEditor adapter={fakeAdapter()} id="p1" locked />);
+    const { container } = render(<PageEditor adapter={fakeAdapter()} id="p1" locked />);
 
     await screen.findByRole('heading', { name: 'Who can apply' });
     expect((screen.getByRole('button', { name: /Add a section/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((container.querySelector('[data-pml-canvas]') as HTMLElement).className).toContain('pointer-events-none');
+  });
+
+  it('draws a locked document as finished, never as one still being written', async () => {
+    const { container } = render(<PageEditor adapter={fakeAdapter()} id="p1" locked />);
+
+    await screen.findByRole('heading', { name: 'Who can apply' });
+    const canvas = container.querySelector('[data-pml-canvas]') as HTMLElement;
+    expect(canvas.hasAttribute('aria-busy')).toBe(false);
+    expect(screen.queryByText('Writing the next section...')).toBeNull();
   });
 });
