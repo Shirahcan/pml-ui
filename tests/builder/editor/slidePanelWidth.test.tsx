@@ -47,6 +47,25 @@ describe('the slide-in panel width', () => {
     expect((screen.getByRole('complementary') as HTMLElement).style.width).toBe(`min(${PANEL_MIN_WIDTH}px, 100vw)`);
   });
 
+  it('keeps its name and width while it slides out, and takes the new ones when it opens again', () => {
+    const panel = (props: Partial<React.ComponentProps<typeof SlidePanel>>) => (
+      <SlidePanel open title="Section settings" defaultWidth={480} widthKey="test.element" onClose={() => undefined} {...props}>
+        <p>Options</p>
+      </SlidePanel>
+    );
+    const drawn = () => document.querySelector('[data-builder-panel]') as HTMLElement;
+    const { rerender } = render(panel({}));
+
+    // The editor has nothing selected any more, so it already asks for its other panel's name and width.
+    rerender(panel({ open: false, title: 'Checks', defaultWidth: 420, widthKey: 'test.list' }));
+    expect(drawn().querySelector('h2')?.textContent).toBe('Section settings');
+    expect(drawn().style.width).toBe('min(480px, 100vw)');
+
+    rerender(panel({ open: true, title: 'Checks', defaultWidth: 420, widthKey: 'test.list' }));
+    expect(drawn().querySelector('h2')?.textContent).toBe('Checks');
+    expect(drawn().style.width).toBe('min(420px, 100vw)');
+  });
+
   it('a press on its edge does not close it', () => {
     const onClose = vi.fn();
     open({ onClose });

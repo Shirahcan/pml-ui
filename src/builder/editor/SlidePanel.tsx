@@ -79,12 +79,12 @@ function useDismissOnOutside(panel: RefObject<HTMLElement | null>, open: boolean
  */
 export function SlidePanel({
   open,
-  title,
+  title: askedTitle,
   onClose,
   openKey,
   top = 'var(--shell-top-bar-h,0px)',
-  defaultWidth = 420,
-  widthKey = 'pml.panel.width',
+  defaultWidth: askedWidth = 420,
+  widthKey: askedWidthKey = 'pml.panel.width',
   children,
 }: {
   open: boolean;
@@ -102,6 +102,13 @@ export function SlidePanel({
   children: ReactNode;
 }): React.JSX.Element {
   const panel = useRef<HTMLElement>(null);
+  // While it slides out it keeps the name and width it was open with: the editor has nothing selected by then, so the
+  // leaving panel turned into another one, "Checks", at another width (seen in a phone video, 2026-12-24).
+  const [lastOpen, setLastOpen] = useState({ title: askedTitle, defaultWidth: askedWidth, widthKey: askedWidthKey });
+  if (open && (lastOpen.title !== askedTitle || lastOpen.defaultWidth !== askedWidth || lastOpen.widthKey !== askedWidthKey)) {
+    setLastOpen({ title: askedTitle, defaultWidth: askedWidth, widthKey: askedWidthKey });
+  }
+  const { title, defaultWidth, widthKey } = open ? { title: askedTitle, defaultWidth: askedWidth, widthKey: askedWidthKey } : lastOpen;
   // The person's width per kind of panel: dragged by the left edge, remembered on this device, never wider than the
   // window. The panel still floats over the canvas (owner: the design never narrows).
   const [dragged, setDragged] = useState<Record<string, number>>({});
@@ -146,7 +153,8 @@ export function SlidePanel({
   return (
     <aside
       ref={panel}
-      aria-label={title}
+      // What the editor asks for now: a panel on its way out is no longer found by the name it had.
+      aria-label={askedTitle}
       inert={!shown}
       data-builder-panel=""
       style={{ top, width: `min(${width}px, 100vw)` }}
