@@ -2222,7 +2222,7 @@ function ListItemBody({ item, index, site }: { item: PmlNode; index: number; sit
 
   return (
     <NodePath index={index} self>
-      <ListItemWords title={words.length > 0 ? title : str(ip.text) ? '' : title}>{said}</ListItemWords>
+      <ListItemWords title={title} gap={gapBefore(words.length > 0 ? str(words[0].props?.value) : str(ip.text))}>{said}</ListItemWords>
       {nestedAt >= 0 ? (
         <NodePath index={nestedAt}>
           <PmlNodeView node={all[nestedAt]} site={site} />
@@ -2232,14 +2232,17 @@ function ListItemBody({ item, index, site }: { item: PmlNode; index: number; sit
   );
 }
 
+/** The gap between a bold label and what follows it: none before ": your permit", where the colon belongs to the label. */
+const gapBefore = (words: string): string => (/^[:;,.!?)]/.test(words) ? '' : ' ');
+
 /** An item's words (its bold opening label first, as the converter keeps it), marked with the item's own path. */
-function ListItemWords({ title, children: said }: { title: string; children: React.ReactNode }): React.JSX.Element {
+function ListItemWords({ title, gap = ' ', children: said }: { title: string; gap?: string; children: React.ReactNode }): React.JSX.Element {
   const selfPath = React.useContext(SelfPathContext);
 
   return (
     <span {...selfPathProps(selfPath)}>
       {title ? <strong>{title}</strong> : null}
-      {title && said ? ' ' : null}
+      {title && said ? gap : null}
       {said}
     </span>
   );
@@ -2369,7 +2372,11 @@ function PmlList({
       <Tag className={`${type === 'steps' ? '' : 'space-y-1.5'} ${marker}`.trim()}>
         {items.map((item, i) => {
           const ip = item.props ?? {};
-          const text = str(ip.text) || str(ip.title);
+          // Its bold label and its words. The label alone was drawn only when there were no words, so "**Work permit**:
+          // it expires in four months" lost its label on the page (2026-12-27; the emails always drew both).
+          const text = str(ip.title) && str(ip.text)
+            ? <><strong>{str(ip.title)}</strong>{gapBefore(str(ip.text))}{str(ip.text)}</>
+            : str(ip.text) || str(ip.title);
           // An item holding words or a nested list (pml-kit 0.25.0); a plain item draws exactly as before.
           const body = (item.children ?? []).length > 0 ? <ListItemBody item={item} index={itemIndex(node, item)} site={site} /> : null;
 

@@ -111,6 +111,23 @@ describe('S1-02: anchors', () => {
     expect(items[1].querySelector('ol li')?.textContent).toBe('Keep the receipt');
   });
 
+  it('keeps a plain item\'s bold label beside its words, and no gap before its colon', () => {
+    const items = (type: string) => renderNodes([
+      { primitive: 'list', props: { type }, children: [
+        { primitive: 'list_item', props: { title: 'Work permit', text: ': it expires in four months' } },
+        { primitive: 'list_item', props: { title: 'Fees', text: 'come first' } },
+        { primitive: 'list_item', props: { title: 'Proof', text: ': a letter' }, children: [{ primitive: 'list', props: { type: 'bullet' }, children: [{ primitive: 'list_item', props: { text: 'Signed' } }] }] },
+      ] },
+    ] as unknown as PmlNode[]).querySelectorAll('li');
+
+    for (const type of ['bullet', 'numbered', 'check']) {
+      const li = items(type);
+      expect(li[0].innerHTML).toContain('<strong>Work permit</strong>: it expires in four months');
+      expect(li[1].textContent).toBe('Fees come first');
+      expect(li[2].textContent).toBe('Proof: a letterSigned');
+    }
+  });
+
   it('renders an untitled list as a plain group, not an unlabelled section', () => {
     const c = renderNodes([{ primitive: 'list', props: { type: 'bullet' }, children: [{ primitive: 'list_item', props: { text: 'One' } }] }]);
 
