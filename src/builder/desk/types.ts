@@ -54,6 +54,8 @@ export interface DeskOptions {
   first?: DeskTab;
   /** The page is only read: somebody else is writing in it, or an earlier one is shown. */
   readOnly?: boolean;
+  /** The panel is only the document's part: there is one thing to know, and nothing to choose between. */
+  alone?: boolean;
   /**
    * The page as it would be (an assistant's words nobody took yet, an earlier version): every part that differs stands
    * twice, with these words above each. The page is only read meanwhile, and nothing is kept. `first`: that other page

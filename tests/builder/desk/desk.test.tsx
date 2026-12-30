@@ -191,6 +191,13 @@ describe('the desk', () => {
     expect(screen.queryByRole('button', { name: /Add something/ })).toBeNull();
   });
 
+  it('shows the one thing there is to know, whatever part was open', async () => {
+    open({ readOnly: true, alone: true, first: 'check' });
+    expect(await screen.findByText('Everything about this post')).toBeTruthy();
+    expect(screen.queryByText('Is it ready?')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'The parts of the panel' })).toBeNull();
+  });
+
   it('says that it opens, and lets the host say when it did not', async () => {
     const load = vi.fn(async () => {
       throw new Error('No.');

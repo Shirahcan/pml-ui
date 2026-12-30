@@ -358,7 +358,7 @@ export function DeskStage({
           </>
         }
         side={
-          state.shown === 'part' ? partSide() : state.shown === 'document' ? documentSide() : state.shown === 'check' ? desk.check.render(controls) : desk.assistant?.render(controls)
+          desk.alone ? desk.document.render(controls) : state.shown === 'part' ? partSide() : state.shown === 'document' ? documentSide() : state.shown === 'check' ? desk.check.render(controls) : desk.assistant?.render(controls)
         }
       />
       <AddSomething open={state.adding} under={selectedPath !== null} existing={nodes} unavailable={unavailable} onAdd={add} onClose={() => state.setAdding(false)} />

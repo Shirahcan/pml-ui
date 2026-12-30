@@ -47,13 +47,15 @@ export function DeskFrame({
           <div className={`pd-paper${phone ? ' pd-phone' : ''}`}>{page}</div>
         </div>
         <aside ref={panel} className="pd-side" aria-label="The panel" data-builder-keep-panel="">
-          <div className="pd-kinds" role="group" aria-label="The parts of the panel">
-            {parts.map((one) => (
-              <button key={one.key} type="button" aria-pressed={one.key === shown} onClick={() => show(one.key)}>
-                {one.label}
-              </button>
-            ))}
-          </div>
+          {desk.alone ? null : (
+            <div className="pd-kinds" role="group" aria-label="The parts of the panel">
+              {parts.map((one) => (
+                <button key={one.key} type="button" aria-pressed={one.key === shown} onClick={() => show(one.key)}>
+                  {one.label}
+                </button>
+              ))}
+            </div>
+          )}
           {side}
         </aside>
       </div>
