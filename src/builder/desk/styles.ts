@@ -11,8 +11,8 @@ export const DESK_STYLES = `
 .pd-paper.pd-letter{max-width:640px}
 .pd-paper.pd-phone{max-width:400px}
 .pd-side{position:sticky;top:0;max-height:calc(100dvh - var(--shell-top-bar-h,0px));min-height:calc(100dvh - var(--shell-top-bar-h,0px));overflow-y:auto;background:#fff;border-left:1px solid var(--pd-line);padding:14px 20px 40px;min-width:0}
-.pd-kinds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:#F1F3FB;border-radius:14px;padding:4px;margin-bottom:16px}
-.pd-kinds button{border:0;background:none;min-height:44px;border-radius:11px;font-weight:600;font-size:15px;color:var(--pd-soft);padding:0 2px;cursor:pointer;white-space:nowrap}
+.pd-kinds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:4px;background:#F1F3FB;border-radius:14px;padding:4px;margin-bottom:16px}
+.pd-kinds button{border:0;background:none;min-height:44px;border-radius:11px;font-weight:600;font-size:15px;color:var(--pd-soft);padding:0 9px;cursor:pointer;white-space:nowrap}
 .pd-kinds [aria-pressed=true]{background:#fff;color:var(--pd-dark);box-shadow:0 1px 4px rgba(40,44,110,.14)}
 .pd h2.pd-h{font-size:20px;line-height:1.25;font-weight:700;margin:0;text-wrap:balance}
 .pd-sub{color:var(--pd-soft);margin:4px 0 0;font-size:15px}
@@ -62,7 +62,7 @@ export const DESK_PAGE_STYLES = `
 [data-pml-hover]:not([data-pml-selected]):not([data-pml-writing-in]){outline:2px solid #C9D3FB;outline-offset:6px;border-radius:8px}
 [data-pml-selected]{outline:2px solid #4361EE;outline-offset:6px;border-radius:8px}
 [data-pml-room]{margin-bottom:72px !important}
-[data-pml-guide]::after{content:attr(data-pml-guide);display:block;margin:6px 0 0;color:#59617A;font:400 15px/1.5 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none;text-align:left}
+[data-pml-guide]::after{content:'Goes here: ' attr(data-pml-guide);display:block;margin:8px 0 10px;border-left:3px solid #C9D3FB;padding:0 0 0 12px;color:#59617A;font:400 14px/1.5 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none;text-align:left}
 [data-pml-beside]{position:relative;border-radius:10px;margin-top:46px !important;margin-bottom:12px !important;outline-offset:8px}
 [data-pml-beside=was]{outline:2px dashed #C2934A}
 [data-pml-beside=will]{outline:2px solid #2E9A68}

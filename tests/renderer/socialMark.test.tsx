@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 
-import { PmlRenderer, useGrowthFormLook } from '../../src/renderer/PmlRenderer';
+import { GrowthFormProvider, PmlRenderer, useGrowthFormLook } from '../../src/renderer/PmlRenderer';
 import type { PmlSite as PublicSite } from '../../src/renderer/PmlRenderer';
 import type { PmlNode } from '../../src/pml/primitives';
 
@@ -59,6 +59,16 @@ describe('social marks', () => {
 
     expect(getByTestId('look').textContent).toBe('outlined #3D7ABF');
     expect((container.querySelector('[style*="--gr-field-border"]') as HTMLElement).style.getPropertyValue('--gr-field-border')).toBe('#3D7ABF');
+  });
+
+  it('draws the form around it when it was handed none, and nobody can write in it', () => {
+    const { getByTestId } = render(
+      <GrowthFormProvider form={<input data-testid="ask" />}>
+        <PmlRenderer nodes={[{ primitive: 'growth_form' } as PmlNode]} site={site} />
+      </GrowthFormProvider>,
+    );
+
+    expect(getByTestId('ask').closest('[inert]')).not.toBeNull();
   });
 
   it('draws a steps list as numbered accent circles with each title on its own line (mirror F2d)', () => {

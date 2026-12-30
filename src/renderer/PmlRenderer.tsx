@@ -307,6 +307,11 @@ function NodePath({ index, children: child, self = false }: { index: number; chi
 /** The real sign-up form, handed in by the page that hosts it (S0-10). Absent while designing. */
 const GrowthFormContext = React.createContext<React.ReactNode>(null);
 
+/** The form as it is asked, drawn wherever a page inside it holds one: the desk's page too. Nobody can write in it. */
+export function GrowthFormProvider({ form, children }: { form: React.ReactNode; children: React.ReactNode }): React.JSX.Element {
+  return <GrowthFormContext.Provider value={<div inert style={{ pointerEvents: 'none' }}>{form}</div>}>{children}</GrowthFormContext.Provider>;
+}
+
 /**
  * A callout's tones (S1-04). The panel is a translucent tint with the site's own text colour on top,
  * so it reads on a light AND a dark scheme; only the bar and icon carry the tone colour.
@@ -564,7 +569,7 @@ export function PmlRenderer({
   enableScripts?: boolean;
   /** "Today" as YYYY-MM-DD for the script runtime's date helpers (never a wall clock). */
   now?: string;
-  /** What a `growth_form` section draws: the host's form. Without one, a labelled placeholder. */
+  /** What a `growth_form` section draws: the host's form. Without one, the one around it ({@link GrowthFormProvider}), else a labelled placeholder. */
   growthForm?: React.ReactNode;
   /** Set by the admin canvas to this section's position, which turns on element selection. */
   pathRoot?: number[];
@@ -573,6 +578,7 @@ export function PmlRenderer({
   // jump to it; explicit anchors are kept. The outline (S1-06) is read from the same prepared nodes.
   const prepared = withDerivedAnchors(nodes);
   const parentFlavor = React.useContext(PostFlavorContext);
+  const formAround = React.useContext(GrowthFormContext);
 
   const body = (
     <PostFlavorContext.Provider value={flavor === undefined ? parentFlavor : flavor === 'post'}>
@@ -580,7 +586,7 @@ export function PmlRenderer({
       <CurrentPathContext.Provider value={currentPath}>
         <OutlineContext.Provider value={outline ?? pageOutline(prepared)}>
           <BuilderHintsContext.Provider value={builderHints}>
-            <GrowthFormContext.Provider value={growthForm}>
+            <GrowthFormContext.Provider value={growthForm ?? formAround}>
               <PathContext.Provider value={pathRoot}>
                 <MotionStyles />
                 <PmlTopLevel nodes={prepared} site={site} />
