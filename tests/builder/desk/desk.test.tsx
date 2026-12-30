@@ -244,6 +244,15 @@ describe('the desk', () => {
     await waitFor(() => expect(kept.find((node) => node.note?.author === 'Template')?.comment).toBe('Purpose: The price and the day.'), { timeout: 4000 });
   });
 
+  it('says what goes in a part only while the part waits for words, and keeps what is said to the assistant to itself', async () => {
+    const note = (forUid: string) => ({ comment: 'Purpose: The price, first. Porter: only from the document.', note: { for: forUid, author: 'Template' } });
+    const noted = [note('aaaa1111'), { ...design[0], uid: 'aaaa1111' }, note('bbbb1111'), { primitive: 'p', uid: 'bbbb1111', children: [text('[What it costs now]')] }] as unknown as PmlNode[];
+    const { container } = open({}, {}, { load: vi.fn(async () => ({ document: { nodes: noted }, revision: 'd1', meta: {} }) as never) });
+    await screen.findByRole('heading', { name: 'What it costs' });
+    await waitFor(() => expect([...container.querySelectorAll('[data-pml-guide]')].map((one) => one.getAttribute('data-pml-guide'))).toEqual(['The price, first.']));
+    expect(screen.getByRole('heading', { name: 'What it costs' }).closest('[data-pml-guide]')).toBeNull();
+  });
+
   it('shows an email as wide as a letter, and puts what the host brings under the chosen part', async () => {
     const { container } = open({}, { profile: 'email', allowedElements: ['heading', 'p', 'text', 'button', 'list', 'list_item'] });
     await press(await screen.findByRole('heading', { name: 'What it costs' }));

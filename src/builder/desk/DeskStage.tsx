@@ -113,7 +113,7 @@ export function DeskStage({
     bring.current = false;
     stage.current?.querySelector('[data-pml-room]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [editor.compiled]);
-  useGuideLines(stage, nodes, `${selectedPath?.join('.') ?? ''}|${state.phone}|${editor.saving}`, beside === null);
+  useGuideLines(stage, nodes, `${selectedPath?.join('.') ?? ''}|${state.phone}|${editor.saving}`, beside === null, desk.template === true);
   // Back on the net: what stood only here is kept with us at once.
   const waits = editor.notKept;
   const keep = useRef(editor.flush);
