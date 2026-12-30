@@ -76,6 +76,16 @@ describe('the desk', () => {
     kept = [];
   });
 
+  it('shows the page as it is and as it would be, and keeps nothing', async () => {
+    const next = [design[0], { primitive: 'p', children: [text('It costs $1,525.')] }, design[2]] as unknown as PmlNode[];
+    const { container } = open({ beside: { nodes: next } });
+    await waitFor(() => expect(container.querySelector('[data-pml-beside=will]')?.textContent).toContain('It costs $1,525.'));
+    expect(container.querySelector('[data-pml-beside=was]')?.textContent).toContain('You pay $1,525 in all.');
+    expect(container.querySelector('[data-pml-beside=was]')?.getAttribute('data-pml-beside-says')).toBe('As it is now');
+    expect(screen.queryByRole('button', { name: '+ Add something at the end' })).toBeNull();
+    expect(desk.dirty).toBe(false);
+  });
+
   it('puts a new part under a list, never unseen inside it, when one of its points is chosen', async () => {
     open();
     await press(await screen.findByText(/it takes longer/));

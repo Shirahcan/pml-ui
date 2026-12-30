@@ -16,6 +16,7 @@ import type { useStudioComments } from '../editor/useStudioComments';
 import type { QuickEditOptions } from '../editor/useQuickEdit';
 import { VersionsPanel } from '../editor/VersionsPanel';
 import { AddSomething } from './AddSomething';
+import { BesidePage } from './BesidePage';
 import { DeskFrame } from './DeskFrame';
 import { OrderPanel } from './OrderPanel';
 import { PartPanel } from './PartPanel';
@@ -98,7 +99,8 @@ export function DeskStage({
 }): React.JSX.Element {
   const host = useBuilderHost();
   const { nodes, change } = editor;
-  const reading = locked || desk.readOnly === true;
+  const beside = desk.beside ?? null;
+  const reading = locked || desk.readOnly === true || beside !== null;
   const chosen = controls.chosen;
   // What was just added is brought into view once the page has drawn it.
   const bring = useRef(false);
@@ -275,6 +277,9 @@ export function DeskStage({
         page={
           <>
             {above}
+            {beside ? (
+              <BesidePage now={nodes} next={beside.nodes} was={beside.was ?? 'As it is now'} will={beside.will ?? 'As it would be'} id={id} adapter={adapter} site={site} frame={frame} phone={state.phone} natives={editor.natives} />
+            ) : (
             <PmlCanvas
               bare
               locked={reading}
@@ -318,6 +323,7 @@ export function DeskStage({
                 if (node) change(updateNodeAtPath(nodes, path, withWords(node, children)));
               }}
             />
+            )}
             {reading || selectedPath ? null : (
               <button type="button" className="pd-plus" style={{ marginTop: 14 }} onClick={() => state.setAdding(true)}>
                 + Add something at the end

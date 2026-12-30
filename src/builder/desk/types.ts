@@ -52,6 +52,11 @@ export interface DeskOptions {
   first?: DeskTab;
   /** The page is only read: somebody else is writing in it, or an earlier one is shown. */
   readOnly?: boolean;
+  /**
+   * The page as it would be (an assistant's words nobody took yet, an earlier version): every part that differs stands
+   * twice, with these words above each. The page is only read meanwhile, and nothing is kept.
+   */
+  beside?: { nodes: PmlNode[]; was?: string; will?: string } | null;
   /** While the page opens, and when it did not. */
   opening?: ReactNode;
   notOpened?: (again: () => void) => ReactNode;
