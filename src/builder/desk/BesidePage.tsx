@@ -9,6 +9,7 @@ import { useBuilderHost } from '../editor/host';
 import { pathElement } from '../editor/pathElement';
 import { PmlCanvas, type CanvasFrame } from '../editor/PmlCanvas';
 import { beside } from './besideWords';
+import { DESK_PAGE_STYLES } from './styles';
 
 const MARK = 'data-pml-beside';
 const SAYS = 'data-pml-beside-says';
@@ -81,6 +82,7 @@ export function BesidePage({ now, next, was, will, id, adapter, site, frame, pho
 
   return (
     <div ref={root}>
+      <style>{DESK_PAGE_STYLES}</style>
       <PmlCanvas
         bare
         locked

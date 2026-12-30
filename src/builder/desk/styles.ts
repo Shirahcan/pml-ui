@@ -61,8 +61,8 @@ export const DESK_PAGE_STYLES = `
 [data-pml-hover]:not([data-pml-selected]):not([data-pml-writing-in]){outline:2px solid #C9D3FB;outline-offset:6px;border-radius:8px}
 [data-pml-selected]{outline:2px solid #4361EE;outline-offset:6px;border-radius:8px}
 [data-pml-room]{margin-bottom:72px !important}
-[data-pml-beside]{position:relative;border-radius:10px;margin-top:34px !important;outline-offset:8px}
-[data-pml-beside=was]{outline:2px dashed #C2934A;opacity:.78}
+[data-pml-beside]{position:relative;border-radius:10px;margin-top:46px !important;margin-bottom:12px !important;outline-offset:8px}
+[data-pml-beside=was]{outline:2px dashed #C2934A}
 [data-pml-beside=will]{outline:2px solid #2E9A68}
 [data-pml-beside]::before{content:attr(data-pml-beside-says);position:absolute;left:-8px;top:-32px;border-radius:99px;padding:2px 11px;font:600 13px/1.5 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap}
 [data-pml-beside=was]::before{background:#FFF0D2;color:#744600}
