@@ -50,6 +50,10 @@ import type { StudioComment } from '../../language';
 import { PmlSettings } from './PmlSettings';
 import { SlidePanel } from './SlidePanel';
 import { UnpublishDialog } from './UnpublishDialog';
+import { DeskStage } from '../desk/DeskStage';
+import type { DeskControls, DeskOptions } from '../desk/types';
+import { useDeskState } from '../desk/useDeskState';
+import { plainName } from '../desk/words';
 import { VersionsPanel } from './VersionsPanel';
 import { useDocumentEditor } from './useDocumentEditor';
 import { useQuickEditSelection } from './useQuickEditSelection';
@@ -272,6 +276,11 @@ export interface PageEditorProps {
    * for). Return null for a finding it cannot act on. Absent: the findings carry no action.
    */
   renderFindingAction?: (finding: DocumentFinding) => ReactNode;
+  /**
+   * The desk (Growth for the admin, owner 2026-12-29): the page whole, and beside it, never over it, one panel with four
+   * parts. The same editor underneath; only what a person sees differs. Absent: the studio as it was. Not for a card.
+   */
+  desk?: DeskOptions;
 }
 
 const NO_SITE: PmlSite = {};
@@ -287,7 +296,7 @@ const NO_AS_SENT = (): Promise<RenderedEmail> => Promise.reject(new Error('This 
  * document has them, Throw away the draft and a preview link. Edits autosave to the host's draft; Publish is the separate act. Mount it with
  * `key={id}` so switching documents starts a fresh editor.
  */
-export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [], renderControls, notice, aboveCanvas, belowCanvas, labels = {}, onPublished, onRolledBack, live = false, onUnpublished, panels: hostPanelsIn = [], locked = false, layout = null, flavor, onFieldSaved, onAskAssistant, canAskAssistant, commentAuthor, onAddressComment, profile = 'page', emailLook = false, quickEdit = false, console: consoleSlot, aside, elementMenuActions, allowedElements, renderAsSent, inboxFields, checkWords, renderFindingAction }: PageEditorProps): React.JSX.Element {
+export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [], renderControls, notice, aboveCanvas, belowCanvas, labels = {}, onPublished, onRolledBack, live = false, onUnpublished, panels: hostPanelsIn = [], locked = false, layout = null, flavor, onFieldSaved, onAskAssistant, canAskAssistant, commentAuthor, onAddressComment, profile = 'page', emailLook = false, quickEdit = false, console: consoleSlot, aside, elementMenuActions, allowedElements, renderAsSent, inboxFields, checkWords, renderFindingAction, desk }: PageEditorProps): React.JSX.Element {
   const noun = labels.noun ?? 'page';
   const editor = useDocumentEditor(adapter, id, {
     noun,
@@ -299,7 +308,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
   });
   const vars = useOwnVars();
   const isEmail = profile === 'email';
-  const { selectedPath, selectPath, settingsShown, onQuickEdit } = useQuickEditSelection(isEmail ? quickEdit && !locked : quickEdit);
+  const { selectedPath, selectPath, settingsShown, onQuickEdit } = useQuickEditSelection(desk ? false : isEmail ? quickEdit && !locked : quickEdit);
   const [adding, setAdding] = useState(false);
   const [view, setView] = useState<'design' | 'code'>('design');
   const code = adapter.code;
@@ -311,6 +320,8 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const host = useBuilderHost();
   const { nodes, change } = editor;
+  // Only the desk reads it; a hook, so it runs for every editor.
+  const deskState = useDeskState(desk, editor, nodes);
   // The component profile's Settings panel (P3c-6): first among the host's panels, when the host keeps settings.
   const settingsPort = profile === 'component' ? adapter.settings : undefined;
   const panels: PageEditorHostPanel[] = settingsPort
@@ -458,6 +469,8 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
   const openPanel = (next: PageEditorPanel) => {
     setAsked(next === 'details' && fieldGroups.length > 0 ? `group:${fieldGroups[0].key}` : next);
     setOpenKey((k) => k + 1);
+    // On the desk the checks have a part of their own, and everything else opens in the document's.
+    if (desk) deskState.show(next === 'checks' ? 'check' : 'document');
     selectPath(null);
   };
   const closePanel = () => {
@@ -551,6 +564,142 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
   const openHost = panel?.startsWith('host:') ? panels.find((hosted) => `host:${hosted.key}` === panel) ?? null : null;
   const openGroup = panel?.startsWith('group:') ? fieldGroups.find((group) => `group:${group.key}` === panel) ?? null : null;
   const selectedPart = selectedPath ? partGroupAt(nodes, selectedPath, partGroups) : null;
+
+  // What is asked before it happens, whichever way the editor is drawn.
+  const questions = (
+    <>
+      <DraftConflictDialog open={editor.conflict !== null} noun={noun} onKeepMine={editor.keepMine} onLoadLatest={() => void editor.loadLatest()} />
+      <UnpublishDialog
+        open={confirmUnpublish}
+        onOpenChange={setConfirmUnpublish}
+        noun={noun}
+        title={labels.unpublishTitle}
+        description={labels.unpublishDescription}
+        onConfirm={() =>
+          adapter
+            .unpublish?.(id)
+            .then(() => {
+              host.onSuccess(labels.unpublishedMessage ?? `The ${noun} is off the site.`);
+              onUnpublished?.();
+            })
+            .catch((error) => host.onError(error))
+        }
+      />
+      <AlertDialog open={confirmRollback} onOpenChange={setConfirmRollback}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{labels.rollbackTitle ?? 'Throw away the draft?'}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {labels.rollbackDescription ?? `Every change not yet published is thrown away, and the ${noun} goes back to its last published version.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{labels.rollbackCancel ?? 'Keep the draft'}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmRollback(false);
+                selectPath(null);
+                void editor.undo();
+              }}
+            >
+              {labels.rollbackConfirm ?? 'Throw it away'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+
+  if (desk) {
+    if (editor.loading) return <>{desk.opening ?? null}</>;
+    if (editor.loadError) return <>{desk.notOpened?.(() => editor.reload()) ?? null}</>;
+
+    const deskControls: DeskControls = {
+      ...controls,
+      shown: deskState.shown,
+      show: (part) => {
+        setAsked(null);
+        deskState.show(part);
+      },
+      chosen: selected && selectedPath ? { path: selectedPath, node: selected, name: plainName(selected, editor.studioComponents) } : null,
+      choose: (path) => {
+        selectPath(path);
+        if (path) deskState.chosen();
+      },
+      phone: deskState.phone,
+      setPhone: deskState.setPhone,
+      add: () => deskState.setAdding(true),
+      scan: editor.scan,
+      keptAt: deskState.keptAt,
+      openFields: (names, name, says) => {
+        selectPath(null);
+        setAsked(null);
+        deskState.openFields(names, name, says);
+      },
+    };
+
+    return (
+      <FieldsEpochContext.Provider value={fieldsEpoch}>
+        <MaybeEmailSurface email={isEmail}>
+          <EditorNounProvider noun={noun}>
+            <CanvasFlavorContext.Provider value={canvasFlavor}>
+              <CatalogProvider components={editor.studioComponents} partials={editor.partials}>
+                <PiecesProvider pieces={pieceNames}>
+                  <div className="text-[var(--pb-text)]" style={vars}>
+                    {typeof consoleSlot === 'function' ? consoleSlot(deskControls) : consoleSlot}
+                    {renderControls?.(deskControls)}
+                    {view === 'code' && code ? (
+                      <PmlCodePane
+                        pageId={id}
+                        adapter={{ code, assistant: adapter.assistant }}
+                        onApply={(next) => {
+                          change(next);
+                          setView('design');
+                        }}
+                        onCancel={() => setView('design')}
+                      />
+                    ) : (
+                      <DeskStage
+                        desk={desk}
+                        controls={deskControls}
+                        state={deskState}
+                        editor={editor}
+                        comments={comments}
+                        id={id}
+                        adapter={adapter}
+                        site={site}
+                        frame={frame}
+                        layout={layout}
+                        pieces={pieces}
+                        partGroup={selectedPart}
+                        documentText={documentText}
+                        selectedPath={selectedPath}
+                        selectPath={selectPath}
+                        asked={asked}
+                        leaveAsked={() => setAsked(null)}
+                        fieldGroups={fieldGroups}
+                        hostPanels={panels}
+                        aside={aside}
+                        fieldSaved={fieldSaved}
+                        unavailable={addUnavailable}
+                        locked={locked}
+                        onAsk={onAskAssistant}
+                        canAsk={canAskAssistant}
+                        notice={notice}
+                        above={typeof aboveCanvas === 'function' ? aboveCanvas(deskControls) : aboveCanvas}
+                        below={typeof belowCanvas === 'function' ? belowCanvas(deskControls) : belowCanvas}
+                      />
+                    )}
+                    {questions}
+                  </div>
+                </PiecesProvider>
+              </CatalogProvider>
+            </CanvasFlavorContext.Provider>
+          </EditorNounProvider>
+        </MaybeEmailSurface>
+      </FieldsEpochContext.Provider>
+    );
+  }
 
   if (editor.loading) {
     return <p className="py-16 text-center text-sm text-[var(--pb-muted)]" style={vars}>Opening the {noun}...</p>;
@@ -821,45 +970,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
           description={isEmail ? EMAIL_WORDS.addDescription : undefined}
         />
         {relative.dialog}
-        <DraftConflictDialog open={editor.conflict !== null} noun={noun} onKeepMine={editor.keepMine} onLoadLatest={() => void editor.loadLatest()} />
-        <UnpublishDialog
-          open={confirmUnpublish}
-          onOpenChange={setConfirmUnpublish}
-          noun={noun}
-          title={labels.unpublishTitle}
-          description={labels.unpublishDescription}
-          onConfirm={() =>
-            adapter
-              .unpublish?.(id)
-              .then(() => {
-                host.onSuccess(labels.unpublishedMessage ?? `The ${noun} is off the site.`);
-                onUnpublished?.();
-              })
-              .catch((error) => host.onError(error))
-          }
-        />
-        <AlertDialog open={confirmRollback} onOpenChange={setConfirmRollback}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{labels.rollbackTitle ?? 'Throw away the draft?'}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {labels.rollbackDescription ?? `Every change not yet published is thrown away, and the ${noun} goes back to its last published version.`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{labels.rollbackCancel ?? 'Keep the draft'}</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => {
-                  setConfirmRollback(false);
-                  selectPath(null);
-                  void editor.undo();
-                }}
-              >
-                {labels.rollbackConfirm ?? 'Throw it away'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        {questions}
       </div>
     </PiecesProvider>
     </CatalogProvider>

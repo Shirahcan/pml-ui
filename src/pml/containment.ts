@@ -103,6 +103,9 @@ export function placeAfter(nodes: PmlNode[], at: number[], node: PmlNode): Moved
   const parent = parentPath.length === 0 ? null : getNodeAtPath(nodes, parentPath);
 
   if (!canHold(parent, node)) return null;
+  // The language lets a list hold anything, but a list draws only its points: a part put between them was kept and
+  // never seen (found on the desk, 2026-12-30).
+  if (parent?.primitive === 'list' && node.primitive !== 'list_item') return null;
 
   const position = at[at.length - 1] + 1;
 

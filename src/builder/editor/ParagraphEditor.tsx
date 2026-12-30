@@ -10,6 +10,7 @@ import { pathExpr, type PmlExpr } from '../../language';
 import { docToParagraph, EXPR_NODE, keepUids, paragraphToDoc, wordsKey } from '../../language';
 import type { PmlNode } from '../../language';
 import { isSafeUrl } from '../../language';
+import { DESK_TOOL, DESK_TOOL_INK, DESK_TOOLS } from './InlineTextOverlay';
 import { useEditorSurface } from './surface';
 
 /**
@@ -64,7 +65,13 @@ export function ParagraphEditor({
   labelledBy,
   variant = 'panel',
   autoFocus = false,
+  focusAt,
+  extra,
 }: {
+  /** `desk`: the place on the screen that was pressed, where the pen goes. */
+  focusAt?: { x: number; y: number };
+  /** `desk`: more buttons after Bold, Italic and Link. */
+  extra?: { label: string; run: () => void }[];
   /** The paragraph's children (runs and inline elements). */
   words: PmlNode[];
   onChange: (children: PmlNode[]) => void;
@@ -73,7 +80,7 @@ export function ParagraphEditor({
    * `inline` (post layouts E2): edited where it sits on the page, in the element's own type, with the toolbar
    * floating just above it; `panel` (the default) is the boxed editor of the side panel.
    */
-  variant?: 'panel' | 'inline';
+  variant?: 'panel' | 'inline' | 'desk';
   /** Put the cursor at the end of the words as soon as the editor is ready. */
   autoFocus?: boolean;
 }): React.JSX.Element {
@@ -105,7 +112,7 @@ export function ParagraphEditor({
     content: paragraphToDoc(words) ?? { type: 'doc', content: [{ type: 'paragraph' }] },
     editorProps: {
       attributes: {
-        class: variant === 'inline' ? 'outline-none focus:outline-none' : 'min-h-[88px] px-3 py-2 text-sm leading-relaxed outline-none focus:outline-none',
+        class: variant !== 'panel' ? 'outline-none focus:outline-none' : 'min-h-[88px] px-3 py-2 text-sm leading-relaxed outline-none focus:outline-none',
         // Never a nameless text box (2026-12-18): edited in place on the page there is no label to point at, so it
         // gets the same name as the one-line overlay, for a screen reader and for a walk that types into it.
         ...(labelledBy ? { 'aria-labelledby': labelledBy } : { 'aria-label': 'Edit this text' }),
@@ -178,11 +185,20 @@ export function ParagraphEditor({
   }, [editor]);
 
   useEffect(() => {
-    if (autoFocus && editor) editor.commands.focus('end');
+    if (!autoFocus || !editor) return;
+    let at: number | 'end' = 'end';
+    try {
+      at = (focusAt && editor.view.posAtCoords({ left: focusAt.x, top: focusAt.y })?.pos) || 'end';
+    } catch {
+      // A browser that cannot tell the place: the end of the words.
+    }
+    editor.commands.focus(at);
+    // Only as it opens: the press is a moment, not a setting.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoFocus, editor]);
 
   if (!editor) {
-    return variant === 'inline' ? <div /> : <div className="min-h-[120px] rounded-xl border border-white/20 bg-white/50 dark:bg-white/5" />;
+    return variant !== 'panel' ? <div /> : <div className="min-h-[120px] rounded-xl border border-white/20 bg-white/50 dark:bg-white/5" />;
   }
 
   const button = (active: boolean, onClick: () => void, label: string, Icon: React.ComponentType<{ className?: string }>) => (
@@ -212,6 +228,27 @@ export function ParagraphEditor({
       )}
     </>
   );
+
+  // On the desk: the same, with buttons a finger can press, and words where a sign would have to be guessed.
+  if (variant === 'desk') {
+    const tool = (label: string, on: boolean | undefined, run: () => void, said?: React.ReactNode) => (
+      <button key={label} type="button" aria-label={said ? label : undefined} aria-pressed={on} className={DESK_TOOL} style={{ ...DESK_TOOL_INK, ...(on ? { background: '#EEF1FE' } : {}) }} onClick={run}>
+        {said ?? label}
+      </button>
+    );
+
+    return (
+      <div className="relative">
+        <div role="toolbar" aria-label="These words" className={DESK_TOOLS}>
+          {tool('Bold', editor.isActive('bold'), () => editor.chain().focus().toggleBold().run(), <b>B</b>)}
+          {tool('Italic', editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run(), <i>I</i>)}
+          {tool('Link', editor.isActive('link'), setLink)}
+          {(extra ?? []).map((one) => tool(one.label, undefined, one.run))}
+        </div>
+        <EditorContent editor={editor} />
+      </div>
+    );
+  }
 
   // On the page: the words in the element's own type; the toolbar floats above in its own readable colours,
   // whatever colour the words are (white words on a banner must not give a white toolbar).

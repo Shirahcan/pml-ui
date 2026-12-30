@@ -28,6 +28,24 @@ document has is **profile chrome**, chosen by `profile`, never by a second edito
 Nothing in shared chrome may name a profile's elements. When it must know something about a document's own
 elements, it asks the profile (`piecesOf`, `pieceOf`, `onlyPieces`, `draftsFor` in `src/pml/profiles.ts`).
 
+## The desk (0.18.0): the same editor for somebody who only writes
+
+`<PageEditor desk={...} />` draws the desk in place of the Studio's own chrome: the page whole in the middle, and beside
+it, never over it, one panel with four parts (the chosen part, the document, the checks, the assistant). Where there is
+no room beside the page the panel stands under it: a container query, so it is the desk's own width that counts, not the
+window's. Left out, nothing changes for a product.
+
+- One editor: keeping, conflicts, undo, versions, checks, comments, the code view and the document's fields are the same
+  (`useDocumentEditor` and the ports). Only `src/builder/desk/*` and the `desk` prop of `PmlCanvas` / `useQuickEdit` differ.
+- One press chooses a part and opens its words where they were pressed. The page makes room as they grow, and does not
+  move under the pointer when "+ Add something here" goes from one part to the next.
+- The host fills the document's, the checks' and the assistant's part (`DeskOptions`), and gets `DeskControls`: every
+  editor control, plus `show`, `choose`, `phone`, `add`, `scan`, `keptAt`, `openFields`. `openPanel('layers' | 'versions' |
+  'details' | 'group:…' | 'host:…')` opens in the document's part; `openPanel('checks')` opens the checks.
+- Plain names live in `desk/words.ts` (`plainName`): "Words", "A note", "One point". A new element gets its line there.
+- Its look is its own CSS (`desk/styles.ts`, `pd-*`), which a host may use for what it draws inside the panel.
+- Not for a card or for an email's as-sent view.
+
 ## Profile chrome
 
 | Profile | What it adds | Where |

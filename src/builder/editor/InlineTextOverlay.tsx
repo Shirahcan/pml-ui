@@ -47,7 +47,20 @@ export function componentTextField(node: PmlNode | null, text: string): string |
  */
 export const EDIT_SURFACE: React.CSSProperties = { background: '#ffffff', color: '#0f172a', boxShadow: '0 10px 30px -12px rgba(15, 23, 42, 0.45)' };
 
+/**
+ * On the desk (src/builder/desk) the words are written on the page as it is: the page makes room as they grow, so
+ * nothing can show through and no box is drawn around them. The frame is the chosen part's own.
+ */
+export const DESK_SURFACE: React.CSSProperties = { background: '#FAFBFF', color: '#0f172a', outline: 'none' };
+
+/** The desk's row of buttons above the words. */
+export const DESK_TOOLS = 'absolute bottom-full left-0 z-10 mb-2 flex flex-wrap items-center gap-0.5 rounded-xl border border-black/10 bg-white px-1 shadow-md';
+export const DESK_TOOL = 'min-h-[44px] min-w-[44px] whitespace-nowrap rounded-lg px-2.5 text-[15px] font-semibold outline-none hover:bg-[#EEF1FE] focus-visible:ring-2 focus-visible:ring-[#4361EE]';
+export const DESK_TOOL_INK: React.CSSProperties = { color: '#2F47BD', fontFamily: 'Inter, Arial, sans-serif', letterSpacing: 'normal' };
+
 export interface InlineEdit {
+  /** On the desk: how many letters stand before the press (null: at the end). Absent, not on the desk. */
+  caret?: number | null;
   path: number[];
   field: string;
   value: string;
@@ -80,8 +93,11 @@ export function InlineTextOverlay({
   edit,
   onCommit,
   onCancel,
+  ask,
 }: {
   edit: InlineEdit;
+  /** The desk's own: have the assistant write these words; what was typed is kept first. */
+  ask?: { label: string; onAsk: () => void };
   onCommit: (value: string) => void;
   onCancel: () => void;
 }): React.JSX.Element {
@@ -103,9 +119,17 @@ export function InlineTextOverlay({
   };
 
   useEffect(() => {
-    box.current?.focus();
-    box.current?.select();
+    const el = box.current;
+    if (!el) return;
+
+    el.focus();
+    // One press on the desk puts the pen where it landed; selecting everything would lose it all to the first letter.
+    if (edit.caret === undefined) el.select();
+    else el.setSelectionRange(edit.caret ?? el.value.length, edit.caret ?? el.value.length);
+    // Only as it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const onDesk = edit.caret !== undefined;
 
   // The box grows with the words (never below the element's own height), so nothing typed is ever clipped.
   useEffect(() => {
@@ -116,7 +140,7 @@ export function InlineTextOverlay({
     el.style.height = `${Math.max(edit.rect.height, el.scrollHeight)}px`;
   }, [value, edit.rect.height]);
 
-  return (
+  const field = (
     <textarea
       ref={box}
       aria-label="Edit this text"
@@ -137,8 +161,37 @@ export function InlineTextOverlay({
           finish(true);
         }
       }}
-      style={{ ...edit.rect, ...edit.font, ...EDIT_SURFACE, position: 'absolute', zIndex: 20, resize: 'none', overflow: 'hidden', padding: 0, border: 0 }}
-      className="rounded-sm outline outline-2 outline-offset-2 outline-[var(--site-accent)]"
+      style={
+        onDesk
+          ? { ...edit.font, ...DESK_SURFACE, display: 'block', width: '100%', resize: 'none', overflow: 'hidden', padding: 0, border: 0 }
+          : { ...edit.rect, ...edit.font, ...EDIT_SURFACE, position: 'absolute', zIndex: 20, resize: 'none', overflow: 'hidden', padding: 0, border: 0 }
+      }
+      className={onDesk ? undefined : 'rounded-sm outline outline-2 outline-offset-2 outline-[var(--site-accent)]'}
     />
+  );
+
+  if (!onDesk) return field;
+
+  return (
+    <div data-pml-writing="" style={{ position: 'absolute', zIndex: 20, top: edit.rect.top, left: edit.rect.left, width: edit.rect.width }} onClick={(event) => event.stopPropagation()}>
+      {ask ? (
+        <div role="toolbar" aria-label="These words" className={DESK_TOOLS}>
+          {/* Pressed before the box loses its place, so what was typed is kept and the ask is about it. */}
+          <button
+            type="button"
+            className={DESK_TOOL}
+            style={DESK_TOOL_INK}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              finish(true);
+              ask.onAsk();
+            }}
+          >
+            {ask.label}
+          </button>
+        </div>
+      ) : null}
+      {field}
+    </div>
   );
 }

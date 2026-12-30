@@ -2264,6 +2264,7 @@ function PmlList({
   const heading = str(p.heading);
   const items = (node.children ?? []).filter((c) => c.primitive === 'list_item');
   const forceMobile = React.useContext(ForceMobileContext);
+  const marked = React.useContext(PathContext).length > 0;
 
   const title = heading ? (
     <h2 className="mb-4 text-2xl font-semibold tracking-tight">{heading}</h2>
@@ -2377,8 +2378,9 @@ function PmlList({
           const text = str(ip.title) && str(ip.text)
             ? <><strong>{str(ip.title)}</strong>{gapBefore(str(ip.text))}{str(ip.text)}</>
             : str(ip.text) || str(ip.title);
-          // An item holding words or a nested list (pml-kit 0.25.0); a plain item draws exactly as before.
-          const body = (item.children ?? []).length > 0 ? <ListItemBody item={item} index={itemIndex(node, item)} site={site} /> : null;
+          // An item holding words or a nested list (pml-kit 0.25.0); a plain item draws exactly as before. In the builder
+          // a plain item is marked with its path too, so its words can be chosen and written where they stand.
+          const body = (item.children ?? []).length > 0 || (marked && (type === 'bullet' || type === 'numbered' || type === 'check')) ? <ListItemBody item={item} index={itemIndex(node, item)} site={site} /> : null;
 
           if (type === 'steps') {
             // The reference newsletter's numbered circles (growth templates mirror F2d; pml-kit draws the email twin): a

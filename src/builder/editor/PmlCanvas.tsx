@@ -10,14 +10,34 @@ import type { PmlSite } from '../../renderer/PmlRenderer';
 import { CommentStrip, FrameButton, SectionPreview, SectionSkeleton } from './canvasParts';
 import { useCatalog } from './catalog';
 import { useBuilderHost } from './host';
-import { pathElement } from './pathElement';
+import { holderOf, pathElement } from './pathElement';
 import { useEditorNoun, useEditorSurface } from './surface';
-import { useQuickEdit, type QuickEditOptions } from './useQuickEdit';
+import { DESK_PAGE_STYLES } from '../desk/styles';
+import { wholePart } from '../desk/words';
+import { useQuickEdit, type DeskWriting, type QuickEditOptions } from './useQuickEdit';
 
 /** The site's look around the canvas, from the host: its font classes and its theme's CSS variables (`--site-*`). */
 export interface CanvasFrame {
   className?: string;
   style?: React.CSSProperties;
+}
+
+/** What the desk asks of the page. */
+export interface CanvasDesk {
+  writing: DeskWriting;
+  /** Drawn right under the chosen part ("Add something here"). */
+  under?: React.ReactNode;
+}
+
+const ROOM = 'data-pml-room';
+
+/** The closest thing around an element that scrolls. */
+function scrollerOf(element: Element): Element {
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    if (at.scrollHeight > at.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(at).overflowY)) return at;
+  }
+
+  return document.scrollingElement ?? document.documentElement;
 }
 
 /**
@@ -31,7 +51,7 @@ export interface CanvasFrame {
  * paragraph's empty space made it flicker on and off).
  */
 function holderAt(target: EventTarget | null): HTMLElement | null {
-  let holder = (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-pml-path]') ?? null;
+  let holder = target instanceof Element ? holderOf(target) : null;
 
   while (holder && !pathElement(holder)) holder = holder.parentElement?.closest<HTMLElement>('[data-pml-path]') ?? null;
 
@@ -97,7 +117,13 @@ export function PmlCanvas({
   locked = false,
   overlay = null,
   frame,
+  desk,
 }: {
+  /**
+   * The desk (src/builder/desk): one press chooses a part and opens its words where they were pressed, `under` stands
+   * below the chosen part in room of its own, and the page does not move under the pointer when that room moves.
+   */
+  desk?: CanvasDesk;
   nodes: PmlNode[];
   compiled: PmlNode[] | null;
   /** What the page's `{...}` expressions read (PML v3 L3), from the latest preview. */
@@ -180,7 +206,9 @@ export function PmlCanvas({
   const canvas = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const quick = useQuickEdit({ nodes, canvas, onEditText, onEditWords, quickEditAll, onQuickEdit, documentText });
+  const quick = useQuickEdit({ nodes, canvas, onEditText, onEditWords, quickEditAll, onQuickEdit, documentText, desk: desk?.writing });
+  const under = useRef<HTMLDivElement>(null);
+  const still = useRef<{ element: Element; top: number } | null>(null);
   // The element under the pointer, and the element whose menu is open (it stays while the menu is).
   // A hover belongs to the selection it was seen under (2026-12-18): after the bar's Up or Down the pointer still rests
   // on the OLD slot, which now holds a different element, so the bar jumped to that one and a second Up moved the wrong
@@ -223,6 +251,42 @@ export function PmlCanvas({
     element.style.top = `${top >= element.offsetHeight + 2 ? top - element.offsetHeight : top}px`;
     element.style.left = `${Math.max(box.left - frame.left, 0)}px`;
     element.style.visibility = 'visible';
+  });
+
+  // The desk: room under the chosen part, what stands in it, and the page kept still under the pointer while the room
+  // moves from the part chosen before to this one. After every render, like the bar: a position is not state.
+  const onDesk = desk !== undefined;
+  const roomFor = onDesk && desk.under && selectedPath ? selectedPath : null;
+  const placeWords = quick.place;
+  useLayoutEffect(() => {
+    const root = canvas.current;
+    if (!root || !onDesk) return;
+
+    const chosen = !roomFor
+      ? null
+      : roomFor.length > 1
+        ? pathElement(root.querySelector(`[data-pml-path="${renderedPathFor(nodes, roomFor).join('.')}"]`))
+        : root.querySelector<HTMLElement>(`[data-pml-section="${roomFor[0]}"]`);
+    // A run of words has no room of its own: the block it stands in has.
+    const block = chosen && getComputedStyle(chosen).display === 'inline' ? chosen.parentElement : chosen;
+
+    root.querySelectorAll(`[${ROOM}]`).forEach((element) => element !== block && element.removeAttribute(ROOM));
+    if (block && !block.hasAttribute(ROOM)) block.setAttribute(ROOM, '');
+
+    if (still.current) {
+      const { element, top } = still.current;
+      still.current = null;
+      const moved = element.isConnected ? element.getBoundingClientRect().top - top : 0;
+      if (Math.abs(moved) > 1) scrollerOf(element).scrollTop += moved;
+    }
+    placeWords();
+
+    if (under.current) {
+      const at = block?.getBoundingClientRect();
+      const frame = root.getBoundingClientRect();
+      under.current.style.visibility = at ? 'visible' : 'hidden';
+      if (at) under.current.style.top = `${at.bottom - frame.top + 14}px`;
+    }
   });
 
   /** The source path of the element at an event's target, or null outside every element. */
@@ -313,7 +377,19 @@ export function PmlCanvas({
 
     const rendered = holder?.dataset.pmlPath?.split('.').map(Number) ?? [index];
 
-    onSelectPath(sourcePathFor(nodes, rendered));
+    const path = sourcePathFor(nodes, rendered);
+
+    if (!desk) {
+      onSelectPath(path);
+
+      return;
+    }
+
+    // The desk: the part, never a run inside its words; and its words open at once, where they were pressed.
+    const pressed = event.target as Element;
+    still.current = { element: pressed, top: pressed.getBoundingClientRect().top };
+    onSelectPath(wholePart(nodes, path));
+    if (!locked) quick.start(event, index);
   };
 
   // A click on the canvas outside every section (below the last one) clears the selection too.
@@ -380,7 +456,12 @@ export function PmlCanvas({
       className={`relative isolate mx-auto ${width} bg-[var(--site-bg)] text-[var(--site-text)] ${bare ? '' : 'border border-black/10 shadow-sm'} ${frame?.className ?? ''} ${building || locked ? 'pointer-events-none select-none' : ''}`}
       style={frame?.style}
     >
-      {deep ? <style>{ELEMENT_STYLES}</style> : null}
+      {deep ? <style>{desk ? DESK_PAGE_STYLES : ELEMENT_STYLES}</style> : null}
+      {desk?.under && roomFor ? (
+        <div ref={under} data-pml-chrome="" style={{ position: 'absolute', left: 0, right: 0, zIndex: 15, textAlign: 'center', visibility: 'hidden' }}>
+          {desk.under}
+        </div>
+      ) : null}
       {renderElementMenu && toolsFor ? (
         <div ref={tools} data-creator-keep-panel="" data-pml-chrome="" className="absolute z-30 -translate-x-full">
           {renderElementMenu(toolsFor, menuFor !== null, (open) => setMenuFor(open ? toolsFor : null))}
@@ -441,7 +522,7 @@ export function PmlCanvas({
               // A press here selects this section, so the creator's panel must not close on it.
               data-pml-section={index}
               onClick={(event) => pick(event, index)}
-              onDoubleClick={(event) => quick.start(event, index)}
+              onDoubleClick={desk ? undefined : (event) => quick.start(event, index)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
@@ -459,7 +540,7 @@ export function PmlCanvas({
                 <div className="px-6 py-10 text-center text-sm opacity-40">{label}…</div>
               )}
 
-              {selected && !renderElementMenu && !renderSelectionBar ? (
+              {selected && !desk && !renderElementMenu && !renderSelectionBar ? (
                 <div className="absolute right-2 top-2 z-10 flex gap-1">
                   {canMove?.(index) === false ? null : (
                     <>

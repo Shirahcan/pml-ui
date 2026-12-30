@@ -56,6 +56,8 @@ export * from './builder/editor/EmailAsSent';
 export * from './builder/editor/EmailEditor';
 export * from './builder/editor/surface';
 export * from './builder/editor/PageEditor';
+export * from './builder/desk/types';
+export { plainName, saidBy, shortly } from './builder/desk/words';
 export * from './builder/editor/VersionsPanel';
 export * from './builder/pages/PageSwitcher';
 export * from './builder/pages/PageSetPlan';
