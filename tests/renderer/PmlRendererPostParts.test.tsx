@@ -175,6 +175,15 @@ describe('PmlRenderer post parts', () => {
     expect(happened.nextElementSibling?.nextElementSibling?.textContent).toBe('Invited in the next draw.');
   });
 
+  it("draws the client's own words as a quote, under the name they agreed to", () => {
+    const story = { case_type: 'Family sponsorship', words: 'They answered every question.\nWe are together now.', said_by: 'Ana', challenge: 'not drawn beside a quote' };
+    const { container } = render(<PmlRenderer nodes={[{ primitive: 'post_story', props: { resolved: story } } as PmlNode]} site={site} />);
+
+    expect(container.querySelector('blockquote')?.textContent).toBe('“They answered every question.\nWe are together now.”');
+    expect(container.querySelector('figcaption')?.textContent).toBe('Ana, Family sponsorship');
+    expect(container.textContent).not.toContain('not drawn');
+  });
+
   it('a story that was not baked draws nothing for readers and a note in the builder', () => {
     const node = { primitive: 'post_story', props: { heading: 'Client story' } } as PmlNode;
     const { container } = render(<PmlRenderer nodes={[node]} site={site} />);

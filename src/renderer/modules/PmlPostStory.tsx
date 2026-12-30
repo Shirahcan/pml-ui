@@ -41,6 +41,30 @@ export function PmlPostStory({
     [str(props.how_found_label) || 'How they found their consultant on Portify', [str(story.how_found)]],
     [str(props.outcome_label) || 'What happened', [str(story.strategy), str(story.outcome)]],
   ];
+  // What the client said themselves, under the name they agreed to: a quote, in place of the three parts.
+  const words = str(story.words);
+
+  if (words !== '') {
+    const by = str(story.said_by);
+    const about = str(story.case_type);
+
+    return (
+      <section className={className} style={style}>
+        <h2 style={POST_H2}>{heading}</h2>
+        <figure style={{ border: `1px solid ${POST.line}`, borderRadius: 12, padding: '18px 22px', margin: 0 }}>
+          <blockquote style={{ margin: 0, padding: 0, border: 0, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>“{words}”</blockquote>
+          {by || about ? (
+            <figcaption style={{ marginTop: 12, fontSize: 14, color: POST.slate }}>
+              {by ? <strong style={{ color: POST.deep }}>{by}</strong> : null}
+              {by && about ? ', ' : null}
+              {about}
+            </figcaption>
+          ) : null}
+        </figure>
+      </section>
+    );
+  }
+
   const told = parts.map(([label, paragraphs]) => [label, paragraphs.filter(Boolean)] as const).filter(([, paragraphs]) => paragraphs.length > 0);
 
   if (told.length === 0) {
