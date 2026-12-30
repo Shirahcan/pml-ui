@@ -244,6 +244,15 @@ describe('the desk', () => {
     await waitFor(() => expect(kept.find((node) => node.note?.author === 'Template')?.comment).toBe('Purpose: The price and the day.'), { timeout: 4000 });
   });
 
+  it('shows an email as wide as a letter, and puts what the host brings under the chosen part', async () => {
+    const { container } = open({}, { profile: 'email', allowedElements: ['heading', 'p', 'text', 'button', 'list', 'list_item'] });
+    await press(await screen.findByRole('heading', { name: 'What it costs' }));
+    expect(container.querySelector('.pd-paper.pd-letter')).toBeTruthy();
+    act(() => desk.putIn([{ primitive: 'heading', props: { text: '500 were invited', level: '3' } }, { primitive: 'p', children: [text('What to do now.')] }] as unknown as PmlNode[]));
+    await waitFor(() => expect(kept.map((node) => node.primitive)).toEqual(['heading', 'heading', 'p', 'p', 'list']), { timeout: 4000 });
+    expect(desk.chosen?.path).toEqual([1]);
+  });
+
   it('puts the parts in another order', async () => {
     open();
     await screen.findByRole('heading', { name: 'What it costs' });

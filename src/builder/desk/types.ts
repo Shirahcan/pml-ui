@@ -27,6 +27,8 @@ export interface DeskControls extends PageEditorControls {
   setPhone: (phone: boolean) => void;
   /** Open "Add something": what is picked comes under the chosen part, or at the end. */
   add: () => void;
+  /** Put parts the host has made (a post brought into a newsletter) under the chosen part, or at the end; the first of them is chosen. */
+  putIn: (parts: PmlNode[]) => void;
   /** What the checks said last; null until they ran on these words. */
   scan: DocumentPreflight | null;
   /** When the words were last kept with us; null before the first change. */

@@ -19,7 +19,8 @@ const LIST_KINDS = [
 ] as const;
 
 /** What the chosen part is, in words: what one may do with it here, and what only the page does. */
-function sentence(node: PmlNode, piece: boolean): string {
+function sentence(node: PmlNode, piece: boolean, template: boolean): string {
+  if (piece && template) return 'Every post puts its own here. What stands there now is only an example.';
   if (piece) return 'It belongs to the post, and is the same wherever the post is shown.';
   if (['p', 'text', 'heading', 'rich_text', 'list_item', 'list', 'button', 'callout', 'blockquote', 'faq', 'faq_item'].includes(node.primitive ?? '')) return 'Write on the page itself. Here is how the part looks.';
 
@@ -35,6 +36,7 @@ export function PartPanel({
   path,
   layout,
   piece,
+  template = false,
   change,
   select,
   onTakeOut,
@@ -47,6 +49,8 @@ export function PartPanel({
   layout: DocumentLayout | null;
   /** Its words are the document's own (a post's title), not the design's. */
   piece: boolean;
+  /** The page is a template: nobody's own words stand in it yet. */
+  template?: boolean;
   change: (next: PmlNode[]) => void;
   select: (path: number[] | null) => void;
   onTakeOut: (path: number[], name: string) => void;
@@ -92,7 +96,7 @@ export function PartPanel({
   return (
     <>
       <h2 className="pd-h">{name}</h2>
-      <p className="pd-sub">{sentence(node, piece)}</p>
+      <p className="pd-sub">{sentence(node, piece, template)}</p>
       {fields ? <div style={{ marginTop: 14 }}>{fields}</div> : null}
       {as ? (
         <>

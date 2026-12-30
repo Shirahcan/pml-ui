@@ -45,6 +45,7 @@ export function DeskStage({
   comments,
   id,
   adapter,
+  email,
   site,
   frame,
   layout,
@@ -74,6 +75,7 @@ export function DeskStage({
   comments: ReturnType<typeof useStudioComments>;
   id: string;
   adapter: EditableDocumentAdapter;
+  email: boolean;
   site: PmlSite;
   frame?: CanvasFrame;
   layout: DocumentLayout | null;
@@ -189,6 +191,7 @@ export function DeskStage({
         path={selectedPath}
         layout={layout}
         piece={piece}
+        template={desk.template}
         change={change}
         select={select}
         onTakeOut={takeOut}
@@ -297,6 +300,7 @@ export function DeskStage({
           leaveAsked();
         }}
         phone={state.phone}
+        email={email}
         chosenKey={`${selectedPath?.join('.') ?? ''}|${asked ?? ''}|${state.own?.name ?? ''}`}
         bar={kept || said || broken || bar || notice ? <>{kept}{said}{broken}{bar}{notice}</> : null}
         page={

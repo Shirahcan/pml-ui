@@ -8,6 +8,7 @@ export const DESK_STYLES = `
 .pd-desk{display:grid;grid-template-columns:minmax(0,1fr) 350px;align-items:start}
 .pd-zone{padding:22px;min-width:0}
 .pd-paper{position:relative;background:var(--site-bg,#fff);border-radius:16px;padding:26px 10px;box-shadow:0 6px 20px rgba(60,64,140,.06);max-width:1024px;margin:0 auto}
+.pd-paper.pd-letter{max-width:640px}
 .pd-paper.pd-phone{max-width:400px}
 .pd-side{position:sticky;top:0;max-height:calc(100dvh - var(--shell-top-bar-h,0px));min-height:calc(100dvh - var(--shell-top-bar-h,0px));overflow-y:auto;background:#fff;border-left:1px solid var(--pd-line);padding:14px 20px 40px;min-width:0}
 .pd-kinds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:#F1F3FB;border-radius:14px;padding:4px;margin-bottom:16px}

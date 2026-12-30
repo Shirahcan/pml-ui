@@ -54,7 +54,7 @@ import { DeskStage } from '../desk/DeskStage';
 import { isGuide } from '../desk/guides';
 import type { DeskControls, DeskOptions } from '../desk/types';
 import { useDeskState } from '../desk/useDeskState';
-import { plainName } from '../desk/words';
+import { plainName, putUnder } from '../desk/words';
 import { VersionsPanel } from './VersionsPanel';
 import { useDocumentEditor } from './useDocumentEditor';
 import { useQuickEditSelection } from './useQuickEditSelection';
@@ -630,6 +630,18 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
       phone: deskState.phone,
       setPhone: deskState.setPhone,
       add: () => deskState.setAdding(true),
+      putIn: (parts) => {
+        let placed = { nodes, path: selectedPath };
+        let first: number[] | null = null;
+        for (const part of parts) {
+          placed = putUnder(placed.nodes, placed.path, part);
+          first ??= placed.path;
+        }
+        if (first === null) return;
+        change(placed.nodes);
+        selectPath(first);
+        deskState.chosen();
+      },
       scan: editor.scan,
       keptAt: deskState.keptAt,
       notKept: editor.notKept,
@@ -669,6 +681,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
                         comments={comments}
                         id={id}
                         adapter={adapter}
+                        email={isEmail || emailLook}
                         site={site}
                         frame={frame}
                         layout={layout}

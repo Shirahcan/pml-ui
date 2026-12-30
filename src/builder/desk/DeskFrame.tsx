@@ -11,6 +11,7 @@ export function DeskFrame({
   shown,
   show,
   phone,
+  email = false,
   bar,
   page,
   side,
@@ -20,6 +21,8 @@ export function DeskFrame({
   shown: DeskTab;
   show: (part: DeskTab) => void;
   phone: boolean;
+  /** An email is a letter, as wide as inboxes show one. */
+  email?: boolean;
   bar?: ReactNode;
   page: ReactNode;
   side: ReactNode;
@@ -44,7 +47,7 @@ export function DeskFrame({
       <div className="pd-desk">
         <div className="pd-zone">
           <div className="pd-bar">{bar}</div>
-          <div className={`pd-paper${phone ? ' pd-phone' : ''}`}>{page}</div>
+          <div className={`pd-paper${email ? ' pd-letter' : ''}${phone ? ' pd-phone' : ''}`}>{page}</div>
         </div>
         <aside ref={panel} className="pd-side" aria-label="The panel" data-builder-keep-panel="">
           {desk.alone ? null : (
