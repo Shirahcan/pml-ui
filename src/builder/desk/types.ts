@@ -31,6 +31,8 @@ export interface DeskControls extends PageEditorControls {
   scan: DocumentPreflight | null;
   /** When the words were last kept with us; null before the first change. */
   keptAt: Date | null;
+  /** The last words did not reach us and stand only in this window. The desk says so and keeps them once there is a connection. */
+  notKept: boolean;
   /** The document's own words or settings, by name, in the panel's first part (a post's title and its picture). */
   openFields: (fields: readonly string[], name: string, says?: string) => void;
 }
@@ -54,9 +56,12 @@ export interface DeskOptions {
   readOnly?: boolean;
   /**
    * The page as it would be (an assistant's words nobody took yet, an earlier version): every part that differs stands
-   * twice, with these words above each. The page is only read meanwhile, and nothing is kept.
+   * twice, with these words above each. The page is only read meanwhile, and nothing is kept. `first`: that other page
+   * is the older one, so it stands before the words of now.
    */
-  beside?: { nodes: PmlNode[]; was?: string; will?: string } | null;
+  beside?: { nodes: PmlNode[]; was?: string; will?: string; first?: boolean } | null;
+  /** This is a template: the grey line under a part (what belongs in it) is written in the panel. Everywhere else it is only read. */
+  template?: boolean;
   /** While the page opens, and when it did not. */
   opening?: ReactNode;
   notOpened?: (again: () => void) => ReactNode;

@@ -18,6 +18,7 @@ import { VersionsPanel } from '../editor/VersionsPanel';
 import { AddSomething } from './AddSomething';
 import { BesidePage } from './BesidePage';
 import { DeskFrame } from './DeskFrame';
+import { GuideField, useGuideLines } from './guides';
 import { OrderPanel } from './OrderPanel';
 import { PartPanel } from './PartPanel';
 import type { DeskControls, DeskOptions } from './types';
@@ -110,6 +111,20 @@ export function DeskStage({
     bring.current = false;
     stage.current?.querySelector('[data-pml-room]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [editor.compiled]);
+  useGuideLines(stage, nodes, `${selectedPath?.join('.') ?? ''}|${state.phone}|${editor.saving}`, beside === null);
+  // Back on the net: what stood only here is kept with us at once.
+  const waits = editor.notKept;
+  const keep = useRef(editor.flush);
+  useEffect(() => {
+    keep.current = editor.flush;
+  });
+  useEffect(() => {
+    if (!waits) return;
+    const back = () => void keep.current();
+    window.addEventListener('online', back);
+
+    return () => window.removeEventListener('online', back);
+  }, [waits]);
 
   const select = (path: number[] | null) => {
     selectPath(path);
@@ -179,10 +194,11 @@ export function DeskStage({
         onTakeOut={takeOut}
         onNote={comments.canAdd ? comments.add : undefined}
         fields={
-          adapter.fields && (partGroup || piece) ? (
+          desk.template || (adapter.fields && (partGroup || piece)) ? (
             <div className="space-y-4">
-              {partGroup ? <DocumentFieldsPanel key={`${id}:${partGroup.key}`} id={id} fields={adapter.fields} session={editor.session} group={partGroup.key} label={partGroup.label} onSaved={fieldSaved} /> : null}
-              <PieceFieldsPanel node={node} pieces={pieces} id={id} fields={adapter.fields} session={editor.session} onSaved={fieldSaved} />
+              {desk.template ? <GuideField nodes={nodes} path={selectedPath} change={change} /> : null}
+              {adapter.fields && partGroup ?<DocumentFieldsPanel key={`${id}:${partGroup.key}`} id={id} fields={adapter.fields} session={editor.session} group={partGroup.key} label={partGroup.label} onSaved={fieldSaved} /> : null}
+              {adapter.fields ? <PieceFieldsPanel node={node} pieces={pieces} id={id} fields={adapter.fields} session={editor.session} onSaved={fieldSaved} /> : null}
             </div>
           ) : null
         }
@@ -260,6 +276,15 @@ export function DeskStage({
       {editor.previewError.message}
     </div>
   ) : null;
+  const kept = waits ? (
+    <div className="pd-say pd-warn" role="status">
+      <b>{navigator.onLine ? 'Your last words are not kept yet. Go on writing' : 'No connection. Go on writing'}</b>
+      Your words stay in this window{navigator.onLine ? '.' : ', and are kept with us as soon as you are back.'} Do not close it.{' '}
+      <button type="button" className="pd-txt" disabled={editor.saving} onClick={() => void editor.flush()}>
+        Try now
+      </button>
+    </div>
+  ) : null;
   const bar = desk.bar?.(controls);
 
   return (
@@ -273,12 +298,12 @@ export function DeskStage({
         }}
         phone={state.phone}
         chosenKey={`${selectedPath?.join('.') ?? ''}|${asked ?? ''}|${state.own?.name ?? ''}`}
-        bar={said || broken || bar || notice ? <>{said}{broken}{bar}{notice}</> : null}
+        bar={kept || said || broken || bar || notice ? <>{kept}{said}{broken}{bar}{notice}</> : null}
         page={
           <>
             {above}
             {beside ? (
-              <BesidePage now={nodes} next={beside.nodes} was={beside.was ?? 'As it is now'} will={beside.will ?? 'As it would be'} id={id} adapter={adapter} site={site} frame={frame} phone={state.phone} natives={editor.natives} />
+              <BesidePage now={beside.first ? beside.nodes : nodes} next={beside.first ? nodes : beside.nodes} was={beside.was ?? 'As it is now'} will={beside.will ?? 'As it would be'} id={id} adapter={adapter} site={site} frame={frame} phone={state.phone} natives={editor.natives} />
             ) : (
             <PmlCanvas
               bare

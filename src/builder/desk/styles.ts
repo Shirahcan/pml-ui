@@ -32,7 +32,7 @@ export const DESK_STYLES = `
 .pd-ic:hover:not(:disabled){background:var(--pd-pale);color:var(--pd-dark)}.pd-ic:disabled{opacity:.35;cursor:default}
 .pd-say{background:var(--pd-pale);border-radius:16px;padding:12px 16px;margin:14px 0 0;font-size:15px}.pd-say b{display:block}
 .pd-say.pd-warn{background:#FFF4E0;color:#6B4300}.pd-say.pd-ok{background:#E4F6EC;color:#14532D}
-.pd-bar{max-width:1024px;margin:0 auto 14px}.pd-bar:empty{display:none}.pd-bar .pd-say{margin:0}
+.pd-bar{max-width:1024px;margin:0 auto 14px;display:grid;gap:10px}.pd-bar:empty{display:none}.pd-bar .pd-say{margin:0}
 .pd-field{width:100%;border:1px solid var(--pd-edge);border-radius:14px;min-height:48px;padding:10px 14px;font:inherit;background:#fff;color:inherit}
 textarea.pd-field{min-height:96px;resize:vertical}
 .pd-more{margin-top:18px;border-top:1px solid var(--pd-line)}
@@ -44,7 +44,7 @@ textarea.pd-field{min-height:96px;resize:vertical}
 @container (max-width:900px){
 .pd-desk{grid-template-columns:minmax(0,1fr)}
 .pd-zone{padding:16px;max-height:520px;overflow:auto}
-.pd-side{position:relative;max-height:none;min-height:0;border-left:0;border-radius:24px 24px 0 0;box-shadow:0 -10px 30px rgba(40,44,110,.12)}
+.pd-side{position:relative;max-height:none;min-height:60dvh;border-left:0;border-radius:24px 24px 0 0;box-shadow:0 -10px 30px rgba(40,44,110,.12)}
 }
 @container (max-width:560px){
 .pd-zone{padding:12px;max-height:min(380px,52dvh)}
@@ -61,6 +61,7 @@ export const DESK_PAGE_STYLES = `
 [data-pml-hover]:not([data-pml-selected]):not([data-pml-writing-in]){outline:2px solid #C9D3FB;outline-offset:6px;border-radius:8px}
 [data-pml-selected]{outline:2px solid #4361EE;outline-offset:6px;border-radius:8px}
 [data-pml-room]{margin-bottom:72px !important}
+[data-pml-guide]::after{content:attr(data-pml-guide);display:block;margin:6px 0 0;color:#59617A;font:400 15px/1.5 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none;text-align:left}
 [data-pml-beside]{position:relative;border-radius:10px;margin-top:46px !important;margin-bottom:12px !important;outline-offset:8px}
 [data-pml-beside=was]{outline:2px dashed #C2934A}
 [data-pml-beside=will]{outline:2px solid #2E9A68}

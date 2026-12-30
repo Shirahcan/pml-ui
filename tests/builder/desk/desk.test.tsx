@@ -201,6 +201,42 @@ describe('the desk', () => {
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
   });
 
+  it('says that the last words are not kept, and keeps them as soon as there is a connection', async () => {
+    const saveDraft = vi.fn(async (): Promise<{ revision: string }> => {
+      throw new Error('Network Error');
+    });
+    open({}, {}, { saveDraft });
+    await screen.findByRole('heading', { name: 'What it costs' });
+    act(() => desk.replaceNodes([design[1]!]));
+    expect(await screen.findByText(/Go on writing/, {}, { timeout: 4000 })).toBeTruthy();
+    expect(desk.notKept).toBe(true);
+
+    saveDraft.mockImplementation(async () => ({ revision: 'd3' }));
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(screen.queryByText(/Go on writing/)).toBeNull());
+    expect(desk.notKept).toBe(false);
+    expect(desk.dirty).toBe(false);
+  });
+
+  it('shows what belongs in a part as a grey line under it, and lets a template change it', async () => {
+    const noted = [{ comment: 'Purpose: The price, first.', note: { for: 'aaaa1111', author: 'Template' } }, { ...design[0], uid: 'aaaa1111' }, { comment: 'Is this right?', note: { for: 'aaaa1111', author: 'Ada' } }, design[1]] as unknown as PmlNode[];
+    const load = vi.fn(async () => ({ document: { nodes: noted }, revision: 'd1', meta: {} }) as never);
+    open({ template: true }, { commentAuthor: 'Ada' }, { load });
+    const title = await screen.findByRole('heading', { name: 'What it costs' });
+    await waitFor(() => expect(title.closest('[data-pml-guide]')?.getAttribute('data-pml-guide')).toBe('The price, first.'));
+    // Counted without it: only a colleague's word is a word for a colleague.
+    expect(desk.commentMenu[0]?.label).toBe('Hide comments (1)');
+
+    await press(title);
+    const line = screen.getByRole('textbox', { name: /The grey line/ });
+    expect((line as HTMLTextAreaElement).value).toBe('The price, first.');
+    fireEvent.change(line, { target: { value: 'The price and the day.' } });
+    fireEvent.blur(line);
+    await waitFor(() => expect(kept.find((node) => node.note?.author === 'Template')?.comment).toBe('Purpose: The price and the day.'), { timeout: 4000 });
+  });
+
   it('puts the parts in another order', async () => {
     open();
     await screen.findByRole('heading', { name: 'What it costs' });

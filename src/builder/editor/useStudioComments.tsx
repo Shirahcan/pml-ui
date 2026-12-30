@@ -55,6 +55,7 @@ export function useStudioComments({
   onError,
   disabled = false,
   insideTop = false,
+  without,
 }: {
   nodes: PmlNode[];
   change: (next: PmlNode[]) => void;
@@ -68,6 +69,8 @@ export function useStudioComments({
   disabled?: boolean;
   /** A component (one top element): a comment on the top element goes inside it, never beside it. */
   insideTop?: boolean;
+  /** Notes drawn some other way (the desk's grey lines): no pin, and not counted. A function that never changes. */
+  without?: (comment: StudioComment) => boolean;
 }) {
   const [visible, setVisible] = useState(() => remembered(VISIBLE_KEY, true));
   const [showResolved, setShowResolved] = useState(() => remembered(RESOLVED_KEY, false));
@@ -77,7 +80,7 @@ export function useStudioComments({
   const [pending, setPending] = useState<{ uid: string; at: string } | null>(null);
   // Moving a comment (or pinning an orphan): the next element clicked on the canvas becomes its element.
   const [moving, setMoving] = useState<StudioComment | null>(null);
-  const saved = useMemo(() => collectComments(nodes), [nodes]);
+  const saved = useMemo(() => (without ? collectComments(nodes).filter((one) => !without(one)) : collectComments(nodes)), [nodes, without]);
   const comments = useMemo(() => {
     const target = pending ? findPathByUid(nodes, pending.uid) : null;
 

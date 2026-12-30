@@ -51,6 +51,7 @@ import { PmlSettings } from './PmlSettings';
 import { SlidePanel } from './SlidePanel';
 import { UnpublishDialog } from './UnpublishDialog';
 import { DeskStage } from '../desk/DeskStage';
+import { isGuide } from '../desk/guides';
 import type { DeskControls, DeskOptions } from '../desk/types';
 import { useDeskState } from '../desk/useDeskState';
 import { plainName } from '../desk/words';
@@ -337,7 +338,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
   const addUnavailable = isEmail ? [...unavailable, ...email.unavailable] : [...unavailable, ...cardUnavailable];
   const relative = useAddRelative({ nodes, change, select: selectPath, unavailable: addUnavailable, oneRoot: isComponent });
   // Studio comments, Figma-style (pins, cards, add, resolve, move): the same experience as the site creator.
-  const comments = useStudioComments({ nodes, change, author: commentAuthor, onAddress: onAddressComment, onError: host.onError, disabled: locked });
+  const comments = useStudioComments({ nodes, change, author: commentAuthor, onAddress: onAddressComment, onError: host.onError, disabled: locked, without: desk ? isGuide : undefined });
 
   // The field groups, one slide-in panel each (owner 2026-11-17: every option in a panel over the design).
   const [allFieldGroups, setFieldGroups] = useState<DocumentFieldGroup[]>([]);
@@ -631,6 +632,7 @@ export function PageEditor({ adapter, id, site = NO_SITE, frame, unavailable = [
       add: () => deskState.setAdding(true),
       scan: editor.scan,
       keptAt: deskState.keptAt,
+      notKept: editor.notKept,
       openFields: (names, name, says) => {
         selectPath(null);
         setAsked(null);

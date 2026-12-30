@@ -73,6 +73,7 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
   const [loadError, setLoadError] = useState<unknown | null>(null);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [notKept, setNotKept] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [scan, setScan] = useState<DocumentPreflight | null>(null);
   const [placeholdersLeft, setPlaceholdersLeft] = useState<{ message: string; left: Omit<DocumentPlaceholders, 'message'> } | null>(null);
@@ -178,6 +179,7 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
         try {
           const saved = await adapter.saveDraft(forId, { nodes: next }, revision, editorSession);
           const current = gen === generation.current;
+          setNotKept(false);
 
           // Someone else saved since: ask, never overwrite silently. The work is still here, unsaved.
           if (isConflict(saved)) {
@@ -202,7 +204,10 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
 
           return true;
         } catch (err) {
-          if (gen === generation.current) markDirty(true);
+          if (gen === generation.current) {
+            markDirty(true);
+            setNotKept(true);
+          }
           sayRef.current.error(err);
 
           return false;
@@ -580,6 +585,8 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
     reload,
     saving,
     dirty,
+    /** The last try to keep the words did not reach us; they stand only in this window. Nothing tries again by itself. */
+    notKept: notKept && dirty,
     publishing,
     scan,
     placeholdersLeft,
