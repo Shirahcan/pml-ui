@@ -3,9 +3,10 @@
 import { useCallback, useRef, useState } from 'react';
 
 import type { PmlNode } from '../../language';
+import { editPlace } from './editPlace';
 
 const LIMIT = 50;
-/** Changes this close together (typing a word) are one step, so undo does not go letter by letter. */
+/** Changes of the same thing this close together (typing a word) are one step, so undo does not go letter by letter. */
 const SAME_STEP_MS = 800;
 
 /**
@@ -35,19 +36,26 @@ export function useEditHistory() {
   const past = useRef<Entry[]>([]);
   const future = useRef<Entry[]>([]);
   const lastChange = useRef(0);
+  const lastPlace = useRef<string | null>(null);
   const [depth, setDepth] = useState({ past: 0, future: 0 });
 
   const sync = useCallback(() => setDepth({ past: past.current.length, future: future.current.length }), []);
 
-  /** Call with the tree as it was, just before a change. */
+  /**
+   * Call with the tree as it was and as it becomes. Quick changes are one step only while they go on in the same place.
+   * Words typed on the page are kept the moment something else is pressed, so "type, then Take it out" came within the
+   * 800 ms and one Undo brought back the part with its OLD words: what was typed was gone (2027-01-01).
+   */
   const record = useCallback(
-    (before: PmlNode[]) => {
+    (before: PmlNode[], after: PmlNode[]) => {
       const now = Date.now();
+      const place = editPlace(before, after);
 
-      if (now - lastChange.current > SAME_STEP_MS) {
+      if (now - lastChange.current > SAME_STEP_MS || place === null || place !== lastPlace.current) {
         past.current = [...past.current, before].slice(-LIMIT);
       }
 
+      lastPlace.current = place;
       lastChange.current = now;
       future.current = [];
       sync();

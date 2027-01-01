@@ -295,8 +295,9 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
       // The person changed something while it was being read: their change wins, the saved draft waits.
       if (gen !== generation.current || dirtyRef.current) return false;
 
-      history.record(latestNodes.current);
+      const was = latestNodes.current;
       take(loaded);
+      history.record(was, latestNodes.current);
       setConflict(null);
       markDirty(false);
       setScan(null);
@@ -346,7 +347,7 @@ export function useDocumentEditor<H = unknown>(adapter: EditableDocumentAdapter,
 
   const change = useCallback(
     (next: PmlNode[]) => {
-      history.record(latestNodes.current);
+      history.record(latestNodes.current, next);
       show(next);
     },
     [history, show],
